@@ -36,9 +36,11 @@ export default function OpenGraphImage() {
             }}
           >
             <svg width="50" height="50" viewBox="0 0 24 24" fill="none">
-              <path d="M7 3.75h7.5L19 8.25V20.25a.75.75 0 0 1-.75.75H7.75A.75.75 0 0 1 7 20.25V3.75Z" stroke="white" strokeWidth="2" strokeLinejoin="round" />
-              <path d="M14.5 3.75V8.5H19" stroke="white" strokeWidth="2" strokeLinejoin="round" />
-              <path d="M9.5 12h5M9.5 15.5h5M9.5 8.75h2" stroke="white" strokeWidth="2" strokeLinecap="round" />
+              <path d="M6.5 3.75h8.25L19 7.9V19.5a.75.75 0 0 1-.75.75H6.5A.75.75 0 0 1 5.75 19.5V4.5A.75.75 0 0 1 6.5 3.75Z" stroke="white" strokeWidth="2" strokeLinejoin="round" />
+              <path d="M14.75 3.75V8H19" stroke="white" strokeWidth="2" strokeLinejoin="round" />
+              <path d="M8.5 11h7M8.5 14h7M8.5 17h4" stroke="white" strokeWidth="2" strokeLinecap="round" />
+              <circle cx="17.25" cy="16.75" r="3.1" fill="white" />
+              <path d="M15.95 16.75l0.85 0.85 1.75-1.85" stroke="#7c3aed" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>
           <div style={{ fontSize: 44, fontWeight: 800, letterSpacing: -1 }}>DevStudioIT</div>
