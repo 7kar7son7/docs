@@ -1,8 +1,10 @@
 "use client";
 
 import { ImagePlus, Plus, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { DOC_TYPE_GROUPS, emptyItem, isAgreement, type DocData, type DocType } from "@/config/docs";
 import type { Dict } from "@/i18n";
+import { loadDefaultLogo, processLogoFile, saveDefaultLogo } from "@/lib/logo";
 
 const inputClass =
   "w-full rounded-xl border border-soft bg-[var(--input)] px-3 py-2.5 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20";
@@ -55,15 +57,40 @@ function PartyFields({
   );
 }
 
-export function DocForm({ data, labels, onChange }: { data: DocData; labels: Dict["builder"]; onChange: (next: DocData) => void }) {
+export function DocForm({
+  data,
+  labels,
+  onChange,
+  onStatus,
+}: {
+  data: DocData;
+  labels: Dict["builder"];
+  onChange: (next: DocData) => void;
+  onStatus?: (msg: string) => void;
+}) {
   const agreement = isAgreement(data.type);
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const [logoBusy, setLogoBusy] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const [savedLogo, setSavedLogo] = useState("");
 
-  function onLogo(file: File | undefined) {
+  useEffect(() => {
+    setSavedLogo(loadDefaultLogo());
+  }, [data.logoDataUrl]);
+
+  async function onLogo(file: File | undefined) {
     if (!file) return;
-    if (!file.type.startsWith("image/")) return;
-    const reader = new FileReader();
-    reader.onload = () => onChange({ ...data, logoDataUrl: String(reader.result || "") });
-    reader.readAsDataURL(file);
+    setLogoBusy(true);
+    try {
+      const processed = await processLogoFile(file);
+      onChange({ ...data, logoDataUrl: processed.dataUrl });
+      onStatus?.(labels.logoReady);
+    } catch {
+      onStatus?.(labels.logoError);
+    } finally {
+      setLogoBusy(false);
+      if (logoInputRef.current) logoInputRef.current.value = "";
+    }
   }
 
   return (
@@ -122,21 +149,68 @@ export function DocForm({ data, labels, onChange }: { data: DocData; labels: Dic
 
       <section className="grid gap-3">
         <h2 className="text-sm font-bold tracking-widest uppercase muted">{labels.branding}</h2>
-        <div className="flex flex-wrap items-center gap-3">
-          {data.logoDataUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={data.logoDataUrl} alt="" className="h-14 w-auto rounded-lg border border-soft bg-white object-contain p-1" />
-          ) : null}
-          <label className="btn-secondary cursor-pointer">
-            <ImagePlus className="size-4" />
-            {labels.uploadLogo}
-            <input type="file" accept="image/*" className="hidden" onChange={(e) => onLogo(e.target.files?.[0])} />
-          </label>
-          {data.logoDataUrl ? (
-            <button type="button" className="btn-ghost h-10 px-3 text-xs" onClick={() => onChange({ ...data, logoDataUrl: "" })}>
-              {labels.removeLogo}
-            </button>
-          ) : null}
+        <p className="text-sm muted">{labels.logoHint}</p>
+        <div
+          className={`rounded-2xl border border-dashed p-4 transition ${
+            dragOver ? "border-brand-500 bg-brand-500/10" : "border-soft bg-[var(--input)]/40"
+          }`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragOver(true);
+          }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragOver(false);
+            void onLogo(e.dataTransfer.files?.[0]);
+          }}
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            {data.logoDataUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={data.logoDataUrl} alt="" className="h-16 w-auto max-w-[200px] rounded-lg border border-soft bg-white object-contain p-1.5" />
+            ) : (
+              <div className="grid size-16 place-items-center rounded-lg border border-soft bg-white/70 text-brand-600 dark:bg-white/10">
+                <ImagePlus className="size-6" />
+              </div>
+            )}
+            <div className="flex min-w-0 flex-1 flex-wrap gap-2">
+              <button type="button" className="btn-secondary" disabled={logoBusy} onClick={() => logoInputRef.current?.click()}>
+                <ImagePlus className="size-4" />
+                {logoBusy ? "..." : labels.uploadLogo}
+              </button>
+              <input
+                ref={logoInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/jpg,image/webp,image/gif"
+                className="hidden"
+                onChange={(e) => void onLogo(e.target.files?.[0])}
+              />
+              {savedLogo && !data.logoDataUrl ? (
+                <button type="button" className="btn-ghost h-10 px-3 text-xs" onClick={() => onChange({ ...data, logoDataUrl: savedLogo })}>
+                  {labels.logoUseDefault}
+                </button>
+              ) : null}
+              {data.logoDataUrl ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn-ghost h-10 px-3 text-xs"
+                    onClick={() => {
+                      saveDefaultLogo(data.logoDataUrl);
+                      setSavedLogo(data.logoDataUrl);
+                      onStatus?.(labels.logoReady);
+                    }}
+                  >
+                    {labels.logoSaveDefault}
+                  </button>
+                  <button type="button" className="btn-ghost h-10 px-3 text-xs" onClick={() => onChange({ ...data, logoDataUrl: "" })}>
+                    {labels.removeLogo}
+                  </button>
+                </>
+              ) : null}
+            </div>
+          </div>
         </div>
       </section>
 

@@ -1,7 +1,8 @@
-import { AlignmentType, Document, HeadingLevel, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } from "docx";
+import { AlignmentType, Document, HeadingLevel, ImageRun, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } from "docx";
 import { jsPDF } from "jspdf";
 import { docTotals, isAgreement, lineNet, type DocData } from "@/config/docs";
 import type { Dict } from "@/i18n";
+import { dataUrlToUint8Array, logoDocxType, logoPdfFormat } from "@/lib/logo";
 
 export type ExportFormat = "pdf" | "docx" | "txt" | "html" | "json" | "print";
 
@@ -155,8 +156,15 @@ export function exportPdf(data: DocData, labels: Labels) {
 
   if (data.logoDataUrl) {
     try {
-      doc.addImage(data.logoDataUrl, "PNG", margin, y, 72, 36);
-      y += 48;
+      const format = logoPdfFormat(data.logoDataUrl);
+      const props = doc.getImageProperties(data.logoDataUrl);
+      const maxW = 120;
+      const maxH = 48;
+      const ratio = Math.min(maxW / props.width, maxH / props.height, 1);
+      const w = Math.max(24, props.width * ratio);
+      const h = Math.max(16, props.height * ratio);
+      doc.addImage(data.logoDataUrl, format, margin, y, w, h);
+      y += h + 12;
     } catch {
       /* ignore bad logo */
     }
@@ -213,11 +221,47 @@ function partyParas(title: string, p: DocData["seller"]) {
 }
 
 export async function exportDocx(data: DocData, labels: Labels) {
-  const children: (Paragraph | Table)[] = [
+  const children: (Paragraph | Table)[] = [];
+
+  if (data.logoDataUrl) {
+    try {
+      const bytes = dataUrlToUint8Array(data.logoDataUrl);
+      const size = await new Promise<{ width: number; height: number }>((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 160;
+          const maxH = 64;
+          const ratio = Math.min(maxW / img.width, maxH / img.height, 1);
+          resolve({
+            width: Math.max(24, Math.round(img.width * ratio)),
+            height: Math.max(16, Math.round(img.height * ratio)),
+          });
+        };
+        img.onerror = () => resolve({ width: 140, height: 56 });
+        img.src = data.logoDataUrl;
+      });
+      children.push(
+        new Paragraph({
+          children: [
+            new ImageRun({
+              type: logoDocxType(data.logoDataUrl),
+              data: bytes,
+              transformation: size,
+            }),
+          ],
+          spacing: { after: 160 },
+        }),
+      );
+    } catch {
+      /* ignore bad logo */
+    }
+  }
+
+  children.push(
     new Paragraph({ text: typeTitle(data, labels), heading: HeadingLevel.TITLE }),
     new Paragraph(`${labels.number}: ${data.number}`),
     new Paragraph(`${labels.issueDate}: ${data.issueDate}`),
-  ];
+  );
   if (data.place) children.push(new Paragraph(`${labels.place}: ${data.place}`));
   if (!isAgreement(data.type)) children.push(new Paragraph(`${labels.dueDate}: ${data.dueDate}`));
   if (data.type === "quote" && data.validUntil) children.push(new Paragraph(`${labels.validUntil}: ${data.validUntil}`));

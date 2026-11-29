@@ -60,6 +60,11 @@ export type Dict = {
     branding: string;
     uploadLogo: string;
     removeLogo: string;
+    logoHint: string;
+    logoReady: string;
+    logoError: string;
+    logoSaveDefault: string;
+    logoUseDefault: string;
     items: string;
     description: string;
     qty: string;
@@ -210,9 +215,14 @@ export const en: Dict = {
     email: "Email",
     phone: "Phone",
     taxId: "Tax ID / NIP",
-    branding: "Branding",
+    branding: "Company logo",
     uploadLogo: "Upload logo",
     removeLogo: "Remove logo",
+    logoHint: "PNG, JPG or WEBP. Added to preview, PDF and Word. Stays in your browser only.",
+    logoReady: "Logo added to document",
+    logoError: "Could not read that image. Try a smaller PNG or JPG (max 8 MB).",
+    logoSaveDefault: "Remember as my logo",
+    logoUseDefault: "Use saved logo",
     items: "Line items",
     description: "Description",
     qty: "Qty",
