@@ -65,6 +65,31 @@ export type Dict = {
     logoError: string;
     logoSaveDefault: string;
     logoUseDefault: string;
+    status: string;
+    statuses: { draft: string; sent: string; paid: string; cancelled: string };
+    template: string;
+    templates: { classic: string; modern: string; minimal: string };
+    nextNumber: string;
+    numberAssigned: string;
+    addressBook: string;
+    pickContact: string;
+    saveContact: string;
+    removeContact: string;
+    contactSaved: string;
+    contactApplied: string;
+    contactRemoved: string;
+    contactEmpty: string;
+    library: string;
+    libraryEmpty: string;
+    saveToLibrary: string;
+    librarySaved: string;
+    libraryOpened: string;
+    libraryRemoved: string;
+    libraryMissing: string;
+    libraryDeleteConfirm: string;
+    libraryOpen: string;
+    newDoc: string;
+    newDocDone: string;
     items: string;
     description: string;
     qty: string;
@@ -223,6 +248,31 @@ export const en: Dict = {
     logoError: "Could not read that image. Try a smaller PNG or JPG (max 8 MB).",
     logoSaveDefault: "Remember as my logo",
     logoUseDefault: "Use saved logo",
+    status: "Status",
+    statuses: { draft: "Draft", sent: "Sent", paid: "Paid", cancelled: "Cancelled" },
+    template: "Layout",
+    templates: { classic: "Classic", modern: "Modern", minimal: "Minimal" },
+    nextNumber: "Assign next number",
+    numberAssigned: "Number set to {number}",
+    addressBook: "Address book",
+    pickContact: "Pick saved contact",
+    saveContact: "Save contact",
+    removeContact: "Remove contact",
+    contactSaved: "Contact saved locally",
+    contactApplied: "Contact applied",
+    contactRemoved: "Contact removed",
+    contactEmpty: "Fill company or name before saving a contact",
+    library: "Saved documents",
+    libraryEmpty: "No saved documents yet. Save the current draft to build your local list.",
+    saveToLibrary: "Save to list",
+    librarySaved: "Document saved to local list",
+    libraryOpened: "Document opened from list",
+    libraryRemoved: "Removed from list",
+    libraryMissing: "Could not find that saved document",
+    libraryDeleteConfirm: "Remove this document from the local list?",
+    libraryOpen: "Open",
+    newDoc: "New",
+    newDocDone: "New document ready",
     items: "Line items",
     description: "Description",
     qty: "Qty",

@@ -26,7 +26,7 @@ export function DocPreview({ data, labels }: { data: DocData; labels: Dict["buil
   const agreement = isAgreement(data.type);
 
   return (
-    <article className="doc-sheet" id="doc-preview">
+    <article className={`doc-sheet doc-template-${data.template || "classic"}`} id="doc-preview" data-status={data.status}>
       <header className="doc-header">
         <div className="doc-brand-row">
           {data.logoDataUrl ? (
@@ -34,6 +34,7 @@ export function DocPreview({ data, labels }: { data: DocData; labels: Dict["buil
             <img src={data.logoDataUrl} alt="" className="doc-logo" />
           ) : null}
           <div>
+            <div className="doc-status-pill">{labels.statuses[data.status]}</div>
             <h1>{labels.types[data.type]}</h1>
             <div className="doc-meta">
               <div>

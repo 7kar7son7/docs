@@ -170,6 +170,63 @@ body {
 .doc-signs { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 48px; }
 .doc-sign-line { border-top: 1px solid #111827; margin-bottom: 8px; margin-top: 36px; }
 .doc-signs p { margin: 0; font-size: 12px; color: #374151; }
+.doc-status-pill {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: #f3e8ff;
+  color: #6d28d9;
+}
+
+.doc-template-modern {
+  padding: 0;
+  overflow: hidden;
+}
+.doc-template-modern .doc-header {
+  padding: 36px 44px 20px;
+  background: linear-gradient(135deg, #4c1d95 0%, #7c3aed 55%, #c026d3 100%);
+  color: #fff;
+}
+.doc-template-modern .doc-status-pill { background: rgba(255,255,255,0.18); color: #fff; }
+.doc-template-modern .doc-header h1 { color: #fff; }
+.doc-template-modern .doc-meta { color: rgba(255,255,255,0.85); }
+.doc-template-modern .doc-parties,
+.doc-template-modern .doc-contract,
+.doc-template-modern .doc-notes,
+.doc-template-modern .doc-signs,
+.doc-template-modern section { padding-left: 44px; padding-right: 44px; }
+.doc-template-modern .doc-parties { padding-top: 24px; }
+.doc-template-modern .doc-party h3 { color: #7c3aed; }
+.doc-template-modern .doc-table { margin-left: 44px; margin-right: 44px; width: calc(100% - 88px); }
+.doc-template-modern .doc-totals,
+.doc-template-modern .doc-payment { margin-right: 44px; margin-left: 44px; }
+.doc-template-modern .doc-signs { padding-bottom: 40px; }
+
+.doc-template-minimal {
+  font-family: Georgia, "Times New Roman", serif;
+  box-shadow: none;
+  border: 1px solid #e5e7eb;
+}
+.doc-template-minimal .doc-header h1 {
+  font-size: 22px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+.doc-template-minimal .doc-party h3,
+.doc-template-minimal .doc-status-pill {
+  color: #111827;
+  background: transparent;
+  border: 1px solid #d1d5db;
+  letter-spacing: 0.14em;
+}
+.doc-template-minimal .doc-table th { border-bottom: 2px solid #111827; color: #111827; }
+.doc-template-minimal .doc-sign-line { border-top-color: #9ca3af; }
 
 @media print {
   @page { size: A4; margin: 0; }

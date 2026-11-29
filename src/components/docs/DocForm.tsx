@@ -1,10 +1,22 @@
 "use client";
 
-import { ImagePlus, Plus, Trash2 } from "lucide-react";
+import { Hash, ImagePlus, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { DOC_TYPE_GROUPS, emptyItem, isAgreement, type DocData, type DocType } from "@/config/docs";
+import {
+  DOC_STATUSES,
+  DOC_TEMPLATES,
+  DOC_TYPE_GROUPS,
+  emptyItem,
+  isAgreement,
+  type DocData,
+  type DocStatus,
+  type DocTemplate,
+  type DocType,
+} from "@/config/docs";
 import type { Dict } from "@/i18n";
 import { loadDefaultLogo, processLogoFile, saveDefaultLogo } from "@/lib/logo";
+import { peekNextNumber, takeNextNumber } from "@/lib/numbering";
+import { PartyBook } from "./PartyBook";
 
 const inputClass =
   "w-full rounded-xl border border-soft bg-[var(--input)] px-3 py-2.5 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-500/20";
@@ -15,45 +27,6 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       <span className="font-semibold">{label}</span>
       {children}
     </label>
-  );
-}
-
-function PartyFields({
-  title,
-  party,
-  labels,
-  onChange,
-}: {
-  title: string;
-  party: DocData["seller"];
-  labels: Dict["builder"];
-  onChange: (next: DocData["seller"]) => void;
-}) {
-  const set = (key: keyof DocData["seller"], value: string) => onChange({ ...party, [key]: value });
-  return (
-    <section className="grid gap-3">
-      <h2 className="text-sm font-bold tracking-widest uppercase muted">{title}</h2>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={labels.company}>
-          <input className={inputClass} value={party.company} onChange={(e) => set("company", e.target.value)} />
-        </Field>
-        <Field label={labels.contactName}>
-          <input className={inputClass} value={party.name} onChange={(e) => set("name", e.target.value)} />
-        </Field>
-        <Field label={labels.taxId}>
-          <input className={inputClass} value={party.taxId} onChange={(e) => set("taxId", e.target.value)} />
-        </Field>
-        <Field label={labels.email}>
-          <input className={inputClass} value={party.email} onChange={(e) => set("email", e.target.value)} />
-        </Field>
-        <Field label={labels.phone}>
-          <input className={inputClass} value={party.phone} onChange={(e) => set("phone", e.target.value)} />
-        </Field>
-        <Field label={labels.address}>
-          <input className={inputClass} value={party.address} onChange={(e) => set("address", e.target.value)} />
-        </Field>
-      </div>
-    </section>
   );
 }
 
@@ -93,6 +66,16 @@ export function DocForm({
     }
   }
 
+  function setType(type: DocType) {
+    onChange({ ...data, type, number: peekNextNumber(type) });
+  }
+
+  function assignNumber() {
+    const number = takeNextNumber(data.type);
+    onChange({ ...data, number });
+    onStatus?.(labels.numberAssigned.replace("{number}", number));
+  }
+
   return (
     <div className="grid gap-8">
       <section className="grid gap-4">
@@ -105,7 +88,7 @@ export function DocForm({
                 <button
                   key={t}
                   type="button"
-                  onClick={() => onChange({ ...data, type: t as DocType })}
+                  onClick={() => setType(t)}
                   className={`rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${
                     data.type === t
                       ? "border-brand-500 bg-brand-500/10 text-brand-700 dark:text-brand-300"
@@ -120,9 +103,43 @@ export function DocForm({
         ))}
       </section>
 
+      <section className="grid gap-3 sm:grid-cols-2">
+        <Field label={labels.status}>
+          <select
+            className={inputClass}
+            value={data.status}
+            onChange={(e) => onChange({ ...data, status: e.target.value as DocStatus })}
+          >
+            {DOC_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {labels.statuses[s]}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label={labels.template}>
+          <select
+            className={inputClass}
+            value={data.template}
+            onChange={(e) => onChange({ ...data, template: e.target.value as DocTemplate })}
+          >
+            {DOC_TEMPLATES.map((t) => (
+              <option key={t} value={t}>
+                {labels.templates[t]}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </section>
+
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Field label={labels.number}>
-          <input className={inputClass} value={data.number} onChange={(e) => onChange({ ...data, number: e.target.value })} />
+          <div className="flex gap-2">
+            <input className={inputClass} value={data.number} onChange={(e) => onChange({ ...data, number: e.target.value })} />
+            <button type="button" className="btn-secondary shrink-0 px-3" title={labels.nextNumber} onClick={assignNumber}>
+              <Hash className="size-4" />
+            </button>
+          </div>
         </Field>
         <Field label={labels.issueDate}>
           <input className={inputClass} type="date" value={data.issueDate} onChange={(e) => onChange({ ...data, issueDate: e.target.value })} />
@@ -214,8 +231,81 @@ export function DocForm({
         </div>
       </section>
 
-      <PartyFields title={labels.seller} party={data.seller} labels={labels} onChange={(seller) => onChange({ ...data, seller })} />
-      <PartyFields title={labels.buyer} party={data.buyer} labels={labels} onChange={(buyer) => onChange({ ...data, buyer })} />
+      <section className="grid gap-3">
+        <h2 className="text-sm font-bold tracking-widest uppercase muted">{labels.seller}</h2>
+        <PartyBook
+          kind="seller"
+          party={data.seller}
+          labels={labels}
+          bank={{ bankName: data.bankName, iban: data.iban, swift: data.swift, paymentMethod: data.paymentMethod }}
+          onStatus={onStatus}
+          onApply={(seller, bank) =>
+            onChange({
+              ...data,
+              seller,
+              ...(bank
+                ? {
+                    bankName: bank.bankName || data.bankName,
+                    iban: bank.iban || data.iban,
+                    swift: bank.swift || data.swift,
+                    paymentMethod: bank.paymentMethod || data.paymentMethod,
+                  }
+                : {}),
+            })
+          }
+        />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={labels.company}>
+            <input className={inputClass} value={data.seller.company} onChange={(e) => onChange({ ...data, seller: { ...data.seller, company: e.target.value } })} />
+          </Field>
+          <Field label={labels.contactName}>
+            <input className={inputClass} value={data.seller.name} onChange={(e) => onChange({ ...data, seller: { ...data.seller, name: e.target.value } })} />
+          </Field>
+          <Field label={labels.taxId}>
+            <input className={inputClass} value={data.seller.taxId} onChange={(e) => onChange({ ...data, seller: { ...data.seller, taxId: e.target.value } })} />
+          </Field>
+          <Field label={labels.email}>
+            <input className={inputClass} value={data.seller.email} onChange={(e) => onChange({ ...data, seller: { ...data.seller, email: e.target.value } })} />
+          </Field>
+          <Field label={labels.phone}>
+            <input className={inputClass} value={data.seller.phone} onChange={(e) => onChange({ ...data, seller: { ...data.seller, phone: e.target.value } })} />
+          </Field>
+          <Field label={labels.address}>
+            <input className={inputClass} value={data.seller.address} onChange={(e) => onChange({ ...data, seller: { ...data.seller, address: e.target.value } })} />
+          </Field>
+        </div>
+      </section>
+
+      <section className="grid gap-3">
+        <h2 className="text-sm font-bold tracking-widest uppercase muted">{labels.buyer}</h2>
+        <PartyBook
+          kind="buyer"
+          party={data.buyer}
+          labels={labels}
+          onStatus={onStatus}
+          onApply={(buyer) => onChange({ ...data, buyer })}
+        />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={labels.company}>
+            <input className={inputClass} value={data.buyer.company} onChange={(e) => onChange({ ...data, buyer: { ...data.buyer, company: e.target.value } })} />
+          </Field>
+          <Field label={labels.contactName}>
+            <input className={inputClass} value={data.buyer.name} onChange={(e) => onChange({ ...data, buyer: { ...data.buyer, name: e.target.value } })} />
+          </Field>
+          <Field label={labels.taxId}>
+            <input className={inputClass} value={data.buyer.taxId} onChange={(e) => onChange({ ...data, buyer: { ...data.buyer, taxId: e.target.value } })} />
+          </Field>
+          <Field label={labels.email}>
+            <input className={inputClass} value={data.buyer.email} onChange={(e) => onChange({ ...data, buyer: { ...data.buyer, email: e.target.value } })} />
+          </Field>
+          <Field label={labels.phone}>
+            <input className={inputClass} value={data.buyer.phone} onChange={(e) => onChange({ ...data, buyer: { ...data.buyer, phone: e.target.value } })} />
+          </Field>
+          <Field label={labels.address}>
+            <input className={inputClass} value={data.buyer.address} onChange={(e) => onChange({ ...data, buyer: { ...data.buyer, address: e.target.value } })} />
+          </Field>
+        </div>
+      </section>
 
       {agreement ? (
         <section className="grid gap-3">

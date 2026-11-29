@@ -1,14 +1,17 @@
 "use client";
 
-import { ChevronDown, Download, Eye, FileUp, ImagePlus, Pencil, RotateCcw, Sparkles } from "lucide-react";
+import { ChevronDown, Download, Eye, FilePlus2, FileUp, ImagePlus, Pencil, RotateCcw, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AdSlot } from "@/components/ads/AdSlot";
-import { ALL_DOC_TYPES, defaultDoc, loadDoc, sampleDoc, saveDoc, type DocData, type DocType } from "@/config/docs";
+import { defaultDoc, loadDoc, normalizeDoc, sampleDoc, saveDoc, uid, type DocData, type DocType } from "@/config/docs";
 import type { Dict } from "@/i18n";
 import { runExport, type ExportFormat } from "@/lib/docExport";
+import { saveToLibrary } from "@/lib/docLibrary";
 import { processLogoFile } from "@/lib/logo";
+import { takeNextNumber } from "@/lib/numbering";
 import { DocForm } from "./DocForm";
 import { DocPreview } from "./DocPreview";
+import { SavedDocs } from "./SavedDocs";
 
 const EXPORTS: { id: ExportFormat; ext: string }[] = [
   { id: "pdf", ext: "PDF" },
@@ -26,6 +29,7 @@ export function DocsBuilder({ labels, adLabel }: { labels: Dict["builder"]; adLa
   const [menuOpen, setMenuOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
+  const [libraryTick, setLibraryTick] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const logoRef = useRef<HTMLInputElement>(null);
@@ -69,9 +73,26 @@ export function DocsBuilder({ labels, adLabel }: { labels: Dict["builder"]; adLa
     }
   }
 
+  function onNew() {
+    const type = data.type;
+    const next = defaultDoc(type);
+    next.number = takeNextNumber(type);
+    next.logoDataUrl = data.logoDataUrl;
+    next.seller = data.seller;
+    next.bankName = data.bankName;
+    next.iban = data.iban;
+    next.swift = data.swift;
+    next.paymentMethod = data.paymentMethod;
+    next.template = data.template;
+    setData(next);
+    saveDoc(next);
+    setStatus(labels.newDocDone);
+  }
+
   function onReset() {
     if (!window.confirm(labels.resetConfirm)) return;
     const next = defaultDoc(data.type);
+    next.number = takeNextNumber(data.type);
     setData(next);
     saveDoc(next);
     setStatus(labels.resetDone);
@@ -82,6 +103,12 @@ export function DocsBuilder({ labels, adLabel }: { labels: Dict["builder"]; adLa
     setData(next);
     saveDoc(next);
     setStatus(labels.sampleLoaded);
+  }
+
+  function onSaveLibrary() {
+    saveToLibrary(data);
+    setLibraryTick((n) => n + 1);
+    setStatus(labels.librarySaved);
   }
 
   async function onToolbarLogo(file: File | undefined) {
@@ -106,18 +133,7 @@ export function DocsBuilder({ labels, adLabel }: { labels: Dict["builder"]; adLa
       try {
         const parsed = JSON.parse(String(reader.result)) as Partial<DocData>;
         if (!parsed?.seller || !parsed?.buyer) throw new Error("invalid");
-        const type = (ALL_DOC_TYPES.includes(parsed.type as DocType) ? parsed.type : "invoice") as DocType;
-        const base = defaultDoc(type);
-        setData({
-          ...base,
-          ...parsed,
-          type,
-          seller: { ...base.seller, ...parsed.seller },
-          buyer: { ...base.buyer, ...parsed.buyer },
-          items: parsed.items?.length
-            ? parsed.items.map((item) => ({ ...base.items[0], ...item, vatRate: item.vatRate ?? 23 }))
-            : base.items,
-        });
+        setData(normalizeDoc({ ...parsed, id: parsed.id || uid(), type: parsed.type as DocType }));
         setStatus(labels.importDone);
       } catch {
         setStatus(labels.importError);
@@ -149,6 +165,10 @@ export function DocsBuilder({ labels, adLabel }: { labels: Dict["builder"]; adLa
         <button type="button" className="btn-secondary" onClick={() => onExport("pdf")} disabled={busy}>
           <Download className="size-4" />
           {labels.downloadPdf}
+        </button>
+        <button type="button" className="btn-secondary" onClick={onNew}>
+          <FilePlus2 className="size-4" />
+          {labels.newDoc}
         </button>
         <button type="button" className="btn-secondary" disabled={busy} onClick={() => logoRef.current?.click()}>
           <ImagePlus className="size-4" />
@@ -200,8 +220,23 @@ export function DocsBuilder({ labels, adLabel }: { labels: Dict["builder"]; adLa
       <AdSlot placement="top" label={adLabel} className="print:hidden" />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] print:block">
-        <div className={`card rounded-3xl p-4 sm:p-6 print:hidden ${mobileTab === "preview" ? "hidden lg:block" : ""}`}>
-          <DocForm data={data} labels={labels} onChange={setData} onStatus={setStatus} />
+        <div className={`grid gap-4 print:hidden ${mobileTab === "preview" ? "hidden lg:grid" : ""}`}>
+          <div className="card rounded-3xl p-4 sm:p-6">
+            <SavedDocs
+              key={libraryTick}
+              labels={labels}
+              currentId={data.id}
+              onOpen={(doc) => {
+                setData(normalizeDoc(doc));
+                setMobileTab("preview");
+              }}
+              onSaveCurrent={onSaveLibrary}
+              onStatus={setStatus}
+            />
+          </div>
+          <div className="card rounded-3xl p-4 sm:p-6">
+            <DocForm data={data} labels={labels} onChange={setData} onStatus={setStatus} />
+          </div>
         </div>
         <div className={`print:contents ${mobileTab === "edit" ? "hidden lg:block" : ""}`}>
           <div className="doc-preview-frame overflow-auto rounded-3xl border border-soft bg-[#e8e6f0] p-3 sm:p-5 dark:bg-[#0c0a14] print:border-0 print:bg-white print:p-0">

@@ -154,6 +154,13 @@ export function exportPdf(data: DocData, labels: Labels) {
     y += lines.length * (size + 3) + (opts.gap ?? 4);
   };
 
+  if (data.template === "modern") {
+    doc.setFillColor(76, 29, 149);
+    doc.rect(0, 0, pageW, 78, "F");
+    doc.setTextColor(255, 255, 255);
+    y = 36;
+  }
+
   if (data.logoDataUrl) {
     try {
       const format = logoPdfFormat(data.logoDataUrl);
@@ -170,7 +177,11 @@ export function exportPdf(data: DocData, labels: Labels) {
     }
   }
 
-  write(typeTitle(data, labels), { size: 18, bold: true, gap: 6 });
+  write(`${typeTitle(data, labels)}  ·  ${labels.statuses[data.status]}`, { size: 18, bold: true, gap: 6 });
+  if (data.template === "modern") {
+    doc.setTextColor(17, 24, 39);
+    y = Math.max(y, 96);
+  }
   write(`${labels.number}: ${data.number}`, { size: 11, gap: 2 });
   write(`${labels.issueDate}: ${data.issueDate}`, { size: 11, gap: 2 });
   if (data.place) write(`${labels.place}: ${data.place}`, { size: 11, gap: 2 });

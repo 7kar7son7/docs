@@ -1,3 +1,5 @@
+import { peekNextNumber } from "@/lib/numbering";
+
 export type DocType =
   | "invoice"
   | "proforma"
@@ -8,6 +10,9 @@ export type DocType =
   | "deliveryNote"
   | "contract"
   | "nda";
+
+export type DocStatus = "draft" | "sent" | "paid" | "cancelled";
+export type DocTemplate = "classic" | "modern" | "minimal";
 
 export type Party = {
   name: string;
@@ -28,7 +33,10 @@ export type LineItem = {
 };
 
 export type DocData = {
+  id: string;
   type: DocType;
+  status: DocStatus;
+  template: DocTemplate;
   number: string;
   issueDate: string;
   dueDate: string;
@@ -51,7 +59,9 @@ export type DocData = {
   contractBody: string;
 };
 
-export const DOC_STORAGE_KEY = "devstudioit-docs-v2";
+export const DOC_STORAGE_KEY = "devstudioit-docs-v3";
+export const DOC_STATUSES: DocStatus[] = ["draft", "sent", "paid", "cancelled"];
+export const DOC_TEMPLATES: DocTemplate[] = ["classic", "modern", "minimal"];
 
 export const DOC_TYPE_GROUPS: { id: "sales" | "ops" | "legal"; types: DocType[] }[] = [
   { id: "sales", types: ["invoice", "proforma", "quote", "creditNote", "receipt"] },
@@ -77,7 +87,7 @@ export function isAgreement(type: DocType) {
   return type === "contract" || type === "nda";
 }
 
-function uid() {
+export function uid() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
@@ -100,10 +110,12 @@ function plusDays(days: number) {
 }
 
 export function defaultDoc(type: DocType = "invoice"): DocData {
-  const n = Date.now().toString().slice(-6);
   return {
+    id: uid(),
     type,
-    number: `${PREFIX[type]}/${n}`,
+    status: "draft",
+    template: "classic",
+    number: typeof window !== "undefined" ? peekNextNumber(type) : `${PREFIX[type]}/000`,
     issueDate: today(),
     dueDate: plusDays(14),
     validUntil: plusDays(30),
@@ -165,32 +177,43 @@ function normalizeItem(raw: Partial<LineItem> | undefined): LineItem {
   };
 }
 
+export function normalizeDoc(parsed: Partial<DocData> & { type?: string }): DocData {
+  const type = (ALL_DOC_TYPES.includes(parsed.type as DocType) ? parsed.type : "invoice") as DocType;
+  const base = defaultDoc(type);
+  const status = (["draft", "sent", "paid", "cancelled"].includes(parsed.status as string) ? parsed.status : "draft") as DocStatus;
+  const template = (["classic", "modern", "minimal"].includes(parsed.template as string) ? parsed.template : "classic") as DocTemplate;
+  return {
+    ...base,
+    ...parsed,
+    id: parsed.id || uid(),
+    type,
+    status,
+    template,
+    seller: { ...base.seller, ...(parsed.seller || {}) },
+    buyer: { ...base.buyer, ...(parsed.buyer || {}) },
+    items: parsed.items?.length ? parsed.items.map(normalizeItem) : base.items,
+    discountPercent: Number(parsed.discountPercent) || 0,
+    logoDataUrl: parsed.logoDataUrl || "",
+    signatureSeller: parsed.signatureSeller || "",
+    signatureBuyer: parsed.signatureBuyer || "",
+    paymentMethod: parsed.paymentMethod ?? base.paymentMethod,
+    bankName: parsed.bankName || "",
+    iban: parsed.iban || "",
+    swift: parsed.swift || "",
+    place: parsed.place || "",
+    validUntil: parsed.validUntil || base.validUntil,
+  };
+}
+
 export function loadDoc(): DocData {
   if (typeof window === "undefined") return defaultDoc();
   try {
-    const raw = localStorage.getItem(DOC_STORAGE_KEY) || localStorage.getItem("devstudioit-docs-v1");
+    const raw =
+      localStorage.getItem(DOC_STORAGE_KEY) ||
+      localStorage.getItem("devstudioit-docs-v2") ||
+      localStorage.getItem("devstudioit-docs-v1");
     if (!raw) return defaultDoc();
-    const parsed = JSON.parse(raw) as Partial<DocData> & { type?: string };
-    const type = (ALL_DOC_TYPES.includes(parsed.type as DocType) ? parsed.type : "invoice") as DocType;
-    const base = defaultDoc(type);
-    return {
-      ...base,
-      ...parsed,
-      type,
-      seller: { ...base.seller, ...(parsed.seller || {}) },
-      buyer: { ...base.buyer, ...(parsed.buyer || {}) },
-      items: parsed.items?.length ? parsed.items.map(normalizeItem) : base.items,
-      discountPercent: Number(parsed.discountPercent) || 0,
-      logoDataUrl: parsed.logoDataUrl || "",
-      signatureSeller: parsed.signatureSeller || "",
-      signatureBuyer: parsed.signatureBuyer || "",
-      paymentMethod: parsed.paymentMethod ?? base.paymentMethod,
-      bankName: parsed.bankName || "",
-      iban: parsed.iban || "",
-      swift: parsed.swift || "",
-      place: parsed.place || "",
-      validUntil: parsed.validUntil || base.validUntil,
-    };
+    return normalizeDoc(JSON.parse(raw) as Partial<DocData>);
   } catch {
     return defaultDoc();
   }
