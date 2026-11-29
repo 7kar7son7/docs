@@ -18,7 +18,7 @@ export function GET() {
     "",
     "- Free forever: no registration, no watermark, no usage limits.",
     "- Private by design: document data stays in browser local storage and is never uploaded.",
-    "- Document types: invoice, quote, contract, receipt with live preview and PDF/DOCX export.",
+    "- Document types: invoice, proforma, quote, credit note, receipt, purchase order, delivery note, contract, NDA with VAT, bank details, logo and PDF/DOCX export.",
     `- Languages: ${locales.length} with localized URLs and hreflang.`,
     `- Operator: ${site.company} (${site.companyUrl}).`,
     `- Canonical site: ${site.url}`,

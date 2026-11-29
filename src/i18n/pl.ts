@@ -3,10 +3,10 @@ import type { Dict } from "./en";
 export const pl: Dict = {
   "meta": {
     "siteName": "DevStudioIT",
-    "tagline": "Darmowy generator dokumentow: faktury, oferty, umowy i rachunki. Eksport PDF, bez konta.",
-    "homeTitle": "Darmowy generator faktur i umow online: dokumenty PDF",
-    "homeDescription": "Twórz faktury, oferty, umowy o swiadczenie uslug i rachunki za darmo w przegladarce. Podglad na zywo oraz PDF/DOCX. Bez rejestracji. Dane zostaja na urzadzeniu.",
-    "keywords": "generator faktur online, faktura pdf, oferta handlowa, umowa pdf, rachunek online, tworzenie fv"
+    "tagline": "Darmowy generator dokumentow: faktury, proformy, oferty, umowy, NDA i wiecej. Eksport PDF, bez konta.",
+    "homeTitle": "Darmowy generator dokumentow firmowych online: FV, umowa, NDA",
+    "homeDescription": "Twórz faktury, proformy, oferty, korekty, zamowienia, WZ, umowy i NDA za darmo w przegladarce. VAT, dane bankowe, logo oraz PDF/DOCX. Bez rejestracji.",
+    "keywords": "generator faktur online, proforma pdf, korekta faktury, zamowienie, WZ, NDA online, umowa pdf, tworzenie fv"
   },
   "nav": {
     "builder": "Dokumenty",
@@ -17,10 +17,10 @@ export const pl: Dict = {
     "network": "Wiecej aplikacji DevStudioIT"
   },
   "home": {
-    "badge": "100% za darmo · Prywatnie · Eksport PDF",
+    "badge": "100% za darmo · Prywatnie · 9 typow dokumentow",
     "titleA": "Twórz dokumenty firmowe.",
     "titleB": "Za darmo i online.",
-    "subtitle": "Buduj faktury, oferty, umowy i rachunki w przegladarce. Podglad na zywo, potem pobierz PDF lub DOCX. Nic nie jest wysylane.",
+    "subtitle": "Buduj faktury, oferty, zamowienia, umowy i NDA w przegladarce. Dodaj VAT, konto bankowe i logo, potem pobierz PDF lub DOCX.",
     "whyTitle": "Dlaczego ten generator dokumentow",
     "why": [
       {
@@ -28,16 +28,16 @@ export const pl: Dict = {
         "d": "Dane dokumentu zostaja w pamieci lokalnej. Nigdy nie wysylamy faktur ani umow."
       },
       {
-        "t": "Cztery typy dokumentow",
-        "d": "Przelaczaj fakture, oferte, umowe i rachunek jednym kliknieciem."
+        "t": "Dziewiec typow dokumentow",
+        "d": "Sprzedaz, magazyn i umowy prawne w jednym kreatorze."
+      },
+      {
+        "t": "VAT, rabat i dane bankowe",
+        "d": "Stawki VAT na pozycjach, rabat, IBAN i metoda platnosci."
       },
       {
         "t": "Eksport PDF i Word",
         "d": "Pobierz czyste pliki dla klienta, ksiegowosci lub podpisu."
-      },
-      {
-        "t": "Bez konta",
-        "d": "Zaczynasz od razu. Na zawsze za darmo, bez znaku wodnego."
       }
     ],
     "faqTitle": "Czeste pytania",
@@ -51,8 +51,8 @@ export const pl: Dict = {
         "a": "Nie. Dane sa tylko w przegladarce (local storage)."
       },
       {
-        "q": "Czy moge pobrac PDF lub Word?",
-        "a": "Tak. Pobierz PDF, DOCX, HTML, TXT lub JSON albo drukuj z przegladarki."
+        "q": "Czy moge dodac VAT i logo firmy?",
+        "a": "Tak. Kazda pozycja ma stawke VAT, mozesz ustawic rabat, dane bankowe i wgrac logo."
       },
       {
         "q": "Czy to zastepuje ksiegowego?",
@@ -66,11 +66,11 @@ export const pl: Dict = {
     "steps": [
       {
         "t": "Wybierz dokument",
-        "d": "Faktura, oferta, umowa lub rachunek."
+        "d": "Szablony sprzedazy, operacyjne lub umowy."
       },
       {
-        "t": "Uzupelnij strony",
-        "d": "Dodaj sprzedawce, nabywce, pozycje lub tresc umowy."
+        "t": "Uzupelnij dane",
+        "d": "Dodaj pozycje z VAT, konto bankowe, logo lub tresc umowy."
       },
       {
         "t": "Pobierz",
@@ -80,15 +80,27 @@ export const pl: Dict = {
   },
   "builder": {
     "documentType": "Typ dokumentu",
+    "groups": {
+      "sales": "Sprzedaz",
+      "ops": "Zamowienia i magazyn",
+      "legal": "Umowy"
+    },
     "types": {
       "invoice": "Faktura",
+      "proforma": "Proforma",
       "quote": "Oferta",
+      "creditNote": "Korekta",
+      "receipt": "Rachunek",
+      "purchaseOrder": "Zamowienie",
+      "deliveryNote": "WZ",
       "contract": "Umowa",
-      "receipt": "Rachunek"
+      "nda": "NDA"
     },
     "number": "Numer",
     "issueDate": "Data wystawienia",
     "dueDate": "Termin platnosci",
+    "validUntil": "Wazna do",
+    "place": "Miejsce wystawienia",
     "currency": "Waluta",
     "seller": "Sprzedawca",
     "buyer": "Nabywca",
@@ -98,15 +110,32 @@ export const pl: Dict = {
     "email": "E-mail",
     "phone": "Telefon",
     "taxId": "NIP",
+    "branding": "Branding",
+    "uploadLogo": "Wgraj logo",
+    "removeLogo": "Usun logo",
     "items": "Pozycje",
     "description": "Opis",
     "qty": "Ilosc",
-    "price": "Cena",
-    "lineTotal": "Wartosc",
+    "price": "Cena netto",
+    "vatRate": "VAT %",
+    "lineTotal": "Netto",
+    "net": "Netto",
+    "discount": "Rabat",
+    "discountPercent": "Rabat %",
+    "vat": "VAT",
+    "gross": "Brutto",
     "subtotal": "Suma",
+    "payment": "Platnosc",
+    "paymentMethod": "Metoda platnosci",
+    "bankName": "Bank",
+    "iban": "IBAN",
+    "swift": "SWIFT / BIC",
+    "signatures": "Podpisy",
+    "signatureSeller": "Podpis sprzedawcy",
+    "signatureBuyer": "Podpis nabywcy",
     "notes": "Uwagi",
     "contract": "Tresc umowy",
-    "contractTitle": "Tytul umowy",
+    "contractTitle": "Tytul",
     "contractBody": "Paragrafy",
     "addItem": "Dodaj pozycje",
     "remove": "Usun",
@@ -137,7 +166,9 @@ export const pl: Dict = {
     "placeholders": {
       "item": "Usluga / nazwa produktu",
       "contractTitle": "Umowa o swiadczenie uslug",
-      "contractBody": "1. Przedmiot umowy...\n2. Wynagrodzenie...\n3. Rozwiazanie..."
+      "contractBody": "1. Przedmiot umowy...\n2. Wynagrodzenie...\n3. Rozwiazanie...",
+      "ndaTitle": "Umowa o poufnosci (NDA)",
+      "ndaBody": "1. Informacje poufne...\n2. Zakaz ujawniania...\n3. Czas trwania..."
     }
   },
   "ads": {

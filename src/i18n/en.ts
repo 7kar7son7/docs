@@ -31,10 +31,23 @@ export type Dict = {
   };
   builder: {
     documentType: string;
-    types: { invoice: string; quote: string; contract: string; receipt: string };
+    groups: { sales: string; ops: string; legal: string };
+    types: {
+      invoice: string;
+      proforma: string;
+      quote: string;
+      creditNote: string;
+      receipt: string;
+      purchaseOrder: string;
+      deliveryNote: string;
+      contract: string;
+      nda: string;
+    };
     number: string;
     issueDate: string;
     dueDate: string;
+    validUntil: string;
+    place: string;
     currency: string;
     seller: string;
     buyer: string;
@@ -44,12 +57,29 @@ export type Dict = {
     email: string;
     phone: string;
     taxId: string;
+    branding: string;
+    uploadLogo: string;
+    removeLogo: string;
     items: string;
     description: string;
     qty: string;
     price: string;
+    vatRate: string;
     lineTotal: string;
+    net: string;
+    discount: string;
+    discountPercent: string;
+    vat: string;
+    gross: string;
     subtotal: string;
+    payment: string;
+    paymentMethod: string;
+    bankName: string;
+    iban: string;
+    swift: string;
+    signatures: string;
+    signatureSeller: string;
+    signatureBuyer: string;
     notes: string;
     contract: string;
     contractTitle: string;
@@ -84,6 +114,8 @@ export type Dict = {
       item: string;
       contractTitle: string;
       contractBody: string;
+      ndaTitle: string;
+      ndaBody: string;
     };
   };
   ads: { label: string };
@@ -93,12 +125,12 @@ export type Dict = {
 export const en: Dict = {
   meta: {
     siteName: "DevStudioIT",
-    tagline: "Free online document generator: invoices, quotes, contracts and receipts. PDF export, no account.",
-    homeTitle: "Free Invoice & Contract Generator Online: PDF Documents",
+    tagline: "Free online document generator: invoices, proformas, quotes, contracts, NDA and more. PDF export, no account.",
+    homeTitle: "Free Business Document Generator Online: Invoice, Contract, NDA",
     homeDescription:
-      "Create invoices, quotes, service contracts and receipts free in your browser. Live preview and PDF/DOCX download. No signup. Data stays on your device.",
+      "Create invoices, proformas, quotes, credit notes, purchase orders, delivery notes, contracts and NDAs free in your browser. VAT, bank details, logo and PDF/DOCX export. No signup.",
     keywords:
-      "free invoice generator, create invoice pdf, quote generator, contract template online, receipt maker, faktura online, umowa pdf",
+      "free invoice generator, proforma invoice, credit note pdf, purchase order template, delivery note, NDA generator, contract template online, faktura online, umowa pdf",
   },
   nav: {
     builder: "Documents",
@@ -109,17 +141,17 @@ export const en: Dict = {
     network: "More DevStudioIT apps",
   },
   home: {
-    badge: "100% free · Private · PDF export",
+    badge: "100% free · Private · 9 document types",
     titleA: "Create business documents.",
     titleB: "Free and online.",
     subtitle:
-      "Build invoices, quotes, contracts and receipts in your browser. Preview live, then download PDF or DOCX. Nothing is uploaded.",
+      "Build invoices, quotes, orders, contracts and NDAs in your browser. Add VAT, bank details and your logo, then download PDF or DOCX.",
     whyTitle: "Why this document generator",
     why: [
       { t: "Private by design", d: "Your document data stays in local storage. We never upload invoices or contracts." },
-      { t: "Four document types", d: "Switch between invoice, quote, contract and receipt with one click." },
+      { t: "Nine document types", d: "Sales docs, warehouse notes, contracts and NDAs in one builder." },
+      { t: "VAT, discount and bank data", d: "Line VAT rates, discounts, IBAN and payment method on commercial docs." },
       { t: "PDF and Word export", d: "Download clean files for clients, accounting or signatures." },
-      { t: "No account needed", d: "Start immediately. Free forever, no watermark on exports." },
     ],
     faqTitle: "Frequently asked questions",
     faq: [
@@ -132,8 +164,8 @@ export const en: Dict = {
         a: "No. Data is saved only in your browser (local storage). Clearing site data removes it.",
       },
       {
-        q: "Can I download a PDF or Word file?",
-        a: "Yes. Use Download to export PDF, DOCX, HTML, TXT or JSON, or print from your browser.",
+        q: "Can I add VAT and my company logo?",
+        a: "Yes. Each line item has a VAT rate, you can set a discount, bank details and upload a logo that stays in the browser.",
       },
       {
         q: "Is this a legal substitute for an accountant?",
@@ -145,17 +177,30 @@ export const en: Dict = {
     ctaButton: "Open DevStudioIT Tools",
     stepsTitle: "How it works",
     steps: [
-      { t: "Choose a document", d: "Pick invoice, quote, contract or receipt." },
-      { t: "Fill seller and buyer", d: "Add parties, line items or contract text." },
+      { t: "Choose a document", d: "Pick from sales, operations or legal templates." },
+      { t: "Fill parties and details", d: "Add VAT lines, bank data, logo or contract clauses." },
       { t: "Download", d: "Export PDF or DOCX. Files stay on your device." },
     ],
   },
   builder: {
     documentType: "Document type",
-    types: { invoice: "Invoice", quote: "Quote", contract: "Contract", receipt: "Receipt" },
+    groups: { sales: "Sales", ops: "Orders & warehouse", legal: "Agreements" },
+    types: {
+      invoice: "Invoice",
+      proforma: "Proforma",
+      quote: "Quote",
+      creditNote: "Credit note",
+      receipt: "Receipt",
+      purchaseOrder: "Purchase order",
+      deliveryNote: "Delivery note",
+      contract: "Contract",
+      nda: "NDA",
+    },
     number: "Number",
     issueDate: "Issue date",
     dueDate: "Due date",
+    validUntil: "Valid until",
+    place: "Place of issue",
     currency: "Currency",
     seller: "Seller / From",
     buyer: "Buyer / To",
@@ -165,15 +210,32 @@ export const en: Dict = {
     email: "Email",
     phone: "Phone",
     taxId: "Tax ID / NIP",
+    branding: "Branding",
+    uploadLogo: "Upload logo",
+    removeLogo: "Remove logo",
     items: "Line items",
     description: "Description",
     qty: "Qty",
-    price: "Price",
-    lineTotal: "Total",
+    price: "Net price",
+    vatRate: "VAT %",
+    lineTotal: "Net",
+    net: "Net",
+    discount: "Discount",
+    discountPercent: "Discount %",
+    vat: "VAT",
+    gross: "Gross total",
     subtotal: "Subtotal",
+    payment: "Payment",
+    paymentMethod: "Payment method",
+    bankName: "Bank",
+    iban: "IBAN",
+    swift: "SWIFT / BIC",
+    signatures: "Signatures",
+    signatureSeller: "Seller signature",
+    signatureBuyer: "Buyer signature",
     notes: "Notes",
-    contract: "Contract text",
-    contractTitle: "Contract title",
+    contract: "Agreement text",
+    contractTitle: "Title",
     contractBody: "Clauses",
     addItem: "Add item",
     remove: "Remove",
@@ -205,6 +267,8 @@ export const en: Dict = {
       item: "Consulting / product name",
       contractTitle: "Service agreement",
       contractBody: "1. Scope of work...\n2. Payment terms...\n3. Termination...",
+      ndaTitle: "Mutual non-disclosure agreement",
+      ndaBody: "1. Confidential Information...\n2. Non-use...\n3. Term...",
     },
   },
   ads: { label: "Ad" },

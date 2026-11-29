@@ -148,6 +148,8 @@ body {
   font-size: 12.5px;
   line-height: 1.45;
 }
+.doc-brand-row { display: flex; gap: 18px; align-items: flex-start; margin-bottom: 8px; }
+.doc-logo { max-height: 56px; max-width: 160px; object-fit: contain; }
 .doc-header h1 { margin: 0 0 10px; font-size: 26px; letter-spacing: -0.03em; }
 .doc-meta { display: flex; flex-wrap: wrap; gap: 12px 18px; color: #4b5563; margin-bottom: 28px; font-size: 12px; }
 .doc-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 28px; }
@@ -157,11 +159,17 @@ body {
 .doc-table { width: 100%; border-collapse: collapse; }
 .doc-table th, .doc-table td { border-bottom: 1px solid #e5e7eb; padding: 8px 6px; text-align: left; vertical-align: top; }
 .doc-table th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #6b7280; }
-.doc-total { margin-top: 14px; text-align: right; font-size: 14px; }
+.doc-totals { margin-top: 14px; text-align: right; font-size: 13px; display: grid; gap: 4px; justify-items: end; }
+.doc-grand { font-size: 15px; margin-top: 4px; }
+.doc-payment { margin-top: 20px; }
+.doc-payment h3, .doc-notes h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #6b7280; }
+.doc-payment p { margin: 0 0 3px; }
 .doc-contract h2 { margin: 0 0 12px; font-size: 16px; }
 .doc-contract pre { margin: 0; white-space: pre-wrap; font-family: inherit; }
 .doc-notes { margin-top: 24px; }
-.doc-notes h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #6b7280; }
+.doc-signs { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 48px; }
+.doc-sign-line { border-top: 1px solid #111827; margin-bottom: 8px; margin-top: 36px; }
+.doc-signs p { margin: 0; font-size: 12px; color: #374151; }
 
 @media print {
   @page { size: A4; margin: 0; }

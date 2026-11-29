@@ -3,7 +3,7 @@
 import { ChevronDown, Download, Eye, FileUp, Pencil, RotateCcw, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AdSlot } from "@/components/ads/AdSlot";
-import { defaultDoc, loadDoc, sampleDoc, saveDoc, type DocData } from "@/config/docs";
+import { ALL_DOC_TYPES, defaultDoc, loadDoc, sampleDoc, saveDoc, type DocData, type DocType } from "@/config/docs";
 import type { Dict } from "@/i18n";
 import { runExport, type ExportFormat } from "@/lib/docExport";
 import { DocForm } from "./DocForm";
@@ -86,9 +86,20 @@ export function DocsBuilder({ labels, adLabel }: { labels: Dict["builder"]; adLa
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = JSON.parse(String(reader.result)) as DocData;
+        const parsed = JSON.parse(String(reader.result)) as Partial<DocData>;
         if (!parsed?.seller || !parsed?.buyer) throw new Error("invalid");
-        setData({ ...defaultDoc(parsed.type || "invoice"), ...parsed });
+        const type = (ALL_DOC_TYPES.includes(parsed.type as DocType) ? parsed.type : "invoice") as DocType;
+        const base = defaultDoc(type);
+        setData({
+          ...base,
+          ...parsed,
+          type,
+          seller: { ...base.seller, ...parsed.seller },
+          buyer: { ...base.buyer, ...parsed.buyer },
+          items: parsed.items?.length
+            ? parsed.items.map((item) => ({ ...base.items[0], ...item, vatRate: item.vatRate ?? 23 }))
+            : base.items,
+        });
         setStatus(labels.importDone);
       } catch {
         setStatus(labels.importError);

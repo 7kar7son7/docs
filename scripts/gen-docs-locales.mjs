@@ -1,10 +1,9 @@
-import { writeFileSync, readdirSync, unlinkSync } from "node:fs";
+import { writeFileSync, readdirSync, unlinkSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "i18n");
 
-// Remove leftover CV locale JSON blobs except en/locales/index
 for (const f of readdirSync(root)) {
   if (["en.ts", "locales.ts", "index.ts"].includes(f)) continue;
   if (f.endsWith(".ts")) unlinkSync(join(root, f));
@@ -13,11 +12,11 @@ for (const f of readdirSync(root)) {
 const pl = {
   meta: {
     siteName: "DevStudioIT",
-    tagline: "Darmowy generator dokumentow: faktury, oferty, umowy i rachunki. Eksport PDF, bez konta.",
-    homeTitle: "Darmowy generator faktur i umow online: dokumenty PDF",
+    tagline: "Darmowy generator dokumentow: faktury, proformy, oferty, umowy, NDA i wiecej. Eksport PDF, bez konta.",
+    homeTitle: "Darmowy generator dokumentow firmowych online: FV, umowa, NDA",
     homeDescription:
-      "Twórz faktury, oferty, umowy o swiadczenie uslug i rachunki za darmo w przegladarce. Podglad na zywo oraz PDF/DOCX. Bez rejestracji. Dane zostaja na urzadzeniu.",
-    keywords: "generator faktur online, faktura pdf, oferta handlowa, umowa pdf, rachunek online, tworzenie fv",
+      "Twórz faktury, proformy, oferty, korekty, zamowienia, WZ, umowy i NDA za darmo w przegladarce. VAT, dane bankowe, logo oraz PDF/DOCX. Bez rejestracji.",
+    keywords: "generator faktur online, proforma pdf, korekta faktury, zamowienie, WZ, NDA online, umowa pdf, tworzenie fv",
   },
   nav: {
     builder: "Dokumenty",
@@ -28,22 +27,22 @@ const pl = {
     network: "Wiecej aplikacji DevStudioIT",
   },
   home: {
-    badge: "100% za darmo · Prywatnie · Eksport PDF",
+    badge: "100% za darmo · Prywatnie · 9 typow dokumentow",
     titleA: "Twórz dokumenty firmowe.",
     titleB: "Za darmo i online.",
-    subtitle: "Buduj faktury, oferty, umowy i rachunki w przegladarce. Podglad na zywo, potem pobierz PDF lub DOCX. Nic nie jest wysylane.",
+    subtitle: "Buduj faktury, oferty, zamowienia, umowy i NDA w przegladarce. Dodaj VAT, konto bankowe i logo, potem pobierz PDF lub DOCX.",
     whyTitle: "Dlaczego ten generator dokumentow",
     why: [
       { t: "Prywatnosc domyslnie", d: "Dane dokumentu zostaja w pamieci lokalnej. Nigdy nie wysylamy faktur ani umow." },
-      { t: "Cztery typy dokumentow", d: "Przelaczaj fakture, oferte, umowe i rachunek jednym kliknieciem." },
+      { t: "Dziewiec typow dokumentow", d: "Sprzedaz, magazyn i umowy prawne w jednym kreatorze." },
+      { t: "VAT, rabat i dane bankowe", d: "Stawki VAT na pozycjach, rabat, IBAN i metoda platnosci." },
       { t: "Eksport PDF i Word", d: "Pobierz czyste pliki dla klienta, ksiegowosci lub podpisu." },
-      { t: "Bez konta", d: "Zaczynasz od razu. Na zawsze za darmo, bez znaku wodnego." },
     ],
     faqTitle: "Czeste pytania",
     faq: [
       { q: "Czy generator jest naprawde darmowy?", a: "Tak. Tworzysz i pobierasz dokumenty bez rejestracji, bez znaku wodnego i bez limitu. Strone finansuja reklamy." },
       { q: "Czy przechowujecie faktury na serwerze?", a: "Nie. Dane sa tylko w przegladarce (local storage)." },
-      { q: "Czy moge pobrac PDF lub Word?", a: "Tak. Pobierz PDF, DOCX, HTML, TXT lub JSON albo drukuj z przegladarki." },
+      { q: "Czy moge dodac VAT i logo firmy?", a: "Tak. Kazda pozycja ma stawke VAT, mozesz ustawic rabat, dane bankowe i wgrac logo." },
       { q: "Czy to zastepuje ksiegowego?", a: "Nie. To praktyczne szkice. Sprawdz lokalne przepisy podatkowe i prawne przed wysylka oficjalnych dokumentow." },
     ],
     ctaTitle: "Potrzebujesz wiecej darmowych narzedzi?",
@@ -51,17 +50,30 @@ const pl = {
     ctaButton: "Otworz DevStudioIT Tools",
     stepsTitle: "Jak to dziala",
     steps: [
-      { t: "Wybierz dokument", d: "Faktura, oferta, umowa lub rachunek." },
-      { t: "Uzupelnij strony", d: "Dodaj sprzedawce, nabywce, pozycje lub tresc umowy." },
+      { t: "Wybierz dokument", d: "Szablony sprzedazy, operacyjne lub umowy." },
+      { t: "Uzupelnij dane", d: "Dodaj pozycje z VAT, konto bankowe, logo lub tresc umowy." },
       { t: "Pobierz", d: "Eksportuj PDF lub DOCX. Pliki zostaja u Ciebie." },
     ],
   },
   builder: {
     documentType: "Typ dokumentu",
-    types: { invoice: "Faktura", quote: "Oferta", contract: "Umowa", receipt: "Rachunek" },
+    groups: { sales: "Sprzedaz", ops: "Zamowienia i magazyn", legal: "Umowy" },
+    types: {
+      invoice: "Faktura",
+      proforma: "Proforma",
+      quote: "Oferta",
+      creditNote: "Korekta",
+      receipt: "Rachunek",
+      purchaseOrder: "Zamowienie",
+      deliveryNote: "WZ",
+      contract: "Umowa",
+      nda: "NDA",
+    },
     number: "Numer",
     issueDate: "Data wystawienia",
     dueDate: "Termin platnosci",
+    validUntil: "Wazna do",
+    place: "Miejsce wystawienia",
     currency: "Waluta",
     seller: "Sprzedawca",
     buyer: "Nabywca",
@@ -71,15 +83,32 @@ const pl = {
     email: "E-mail",
     phone: "Telefon",
     taxId: "NIP",
+    branding: "Branding",
+    uploadLogo: "Wgraj logo",
+    removeLogo: "Usun logo",
     items: "Pozycje",
     description: "Opis",
     qty: "Ilosc",
-    price: "Cena",
-    lineTotal: "Wartosc",
+    price: "Cena netto",
+    vatRate: "VAT %",
+    lineTotal: "Netto",
+    net: "Netto",
+    discount: "Rabat",
+    discountPercent: "Rabat %",
+    vat: "VAT",
+    gross: "Brutto",
     subtotal: "Suma",
+    payment: "Platnosc",
+    paymentMethod: "Metoda platnosci",
+    bankName: "Bank",
+    iban: "IBAN",
+    swift: "SWIFT / BIC",
+    signatures: "Podpisy",
+    signatureSeller: "Podpis sprzedawcy",
+    signatureBuyer: "Podpis nabywcy",
     notes: "Uwagi",
     contract: "Tresc umowy",
-    contractTitle: "Tytul umowy",
+    contractTitle: "Tytul",
     contractBody: "Paragrafy",
     addItem: "Dodaj pozycje",
     remove: "Usun",
@@ -111,6 +140,8 @@ const pl = {
       item: "Usluga / nazwa produktu",
       contractTitle: "Umowa o swiadczenie uslug",
       contractBody: "1. Przedmiot umowy...\n2. Wynagrodzenie...\n3. Rozwiazanie...",
+      ndaTitle: "Umowa o poufnosci (NDA)",
+      ndaBody: "1. Informacje poufne...\n2. Zakaz ujawniania...\n3. Czas trwania...",
     },
   },
   ads: { label: "Reklama" },
@@ -119,9 +150,6 @@ const pl = {
     subtitle: "Darmowe aplikacje, ktore sie uzupelniaja.",
   },
 };
-
-import { readFileSync } from "node:fs";
-// en is TS source - duplicate via dynamic import not available; keep overlays only
 
 function deepMerge(base, over) {
   if (Array.isArray(over)) return over;
@@ -133,20 +161,14 @@ function deepMerge(base, over) {
   return over;
 }
 
-// Load EN by evaluating exported object via a tiny duplicated copy from en.ts values used above for merge base:
-const enMod = await import("../src/i18n/en.ts").catch(() => null);
-
-async function loadEn() {
-  // Parse en.ts const object with a simple regex JSON-ish approach is brittle; instead import via tsx not available.
-  // Write locales by reading en.ts with Function after stripping types - use hardcoded require of written JSON.
+function loadEn() {
   const src = readFileSync(join(root, "en.ts"), "utf8");
   const m = src.match(/export const en: Dict = (\{[\s\S]*\});/);
   if (!m) throw new Error("en parse failed");
-  // Use Function to eval object literal
   return Function(`"use strict"; return (${m[1]});`)();
 }
 
-const en = await loadEn();
+const en = loadEn();
 
 function writeLocale(code, over) {
   const dict = deepMerge(structuredClone(en), over);
@@ -156,22 +178,281 @@ function writeLocale(code, over) {
 writeLocale("pl", pl);
 
 const light = {
-  de: { meta: { homeTitle: "Kostenloser Rechnungs- und Vertragsgenerator online", homeDescription: "Erstelle Rechnungen, Angebote, Vertrage und Quittungen kostenlos im Browser. Live-Vorschau und PDF/DOCX.", keywords: "rechnung online erstellen, angebot pdf, vertrag generator" }, nav: { builder: "Dokumente", network: "Weitere DevStudioIT-Apps" }, home: { titleA: "Erstelle Geschaftsdokumente.", titleB: "Kostenlos und online." }, builder: { types: { invoice: "Rechnung", quote: "Angebot", contract: "Vertrag", receipt: "Quittung" }, seller: "Verkaufer", buyer: "Kaufer" }, ads: { label: "Anzeige" } },
-  es: { meta: { homeTitle: "Generador gratis de facturas y contratos online", keywords: "generador de facturas, presupuesto pdf, contrato online" }, nav: { builder: "Documentos", network: "Mas apps DevStudioIT" }, home: { titleA: "Crea documentos de negocio.", titleB: "Gratis y online." }, builder: { types: { invoice: "Factura", quote: "Presupuesto", contract: "Contrato", receipt: "Recibo" } }, ads: { label: "Anuncio" } },
-  fr: { meta: { homeTitle: "Generateur gratuit de factures et contrats en ligne" }, nav: { builder: "Documents", network: "Plus d'apps DevStudioIT" }, home: { titleA: "Creez des documents pro.", titleB: "Gratuit et en ligne." }, builder: { types: { invoice: "Facture", quote: "Devis", contract: "Contrat", receipt: "Recu" } }, ads: { label: "Pub" } },
-  it: { meta: { homeTitle: "Generatore gratis di fatture e contratti online" }, nav: { builder: "Documenti", network: "Altre app DevStudioIT" }, home: { titleA: "Crea documenti aziendali.", titleB: "Gratis e online." }, builder: { types: { invoice: "Fattura", quote: "Preventivo", contract: "Contratto", receipt: "Ricevuta" } }, ads: { label: "Annuncio" } },
-  pt: { meta: { homeTitle: "Gerador gratis de faturas e contratos online" }, nav: { builder: "Documentos", network: "Mais apps DevStudioIT" }, home: { titleA: "Crie documentos comerciais.", titleB: "Gratis e online." }, builder: { types: { invoice: "Fatura", quote: "Orcamento", contract: "Contrato", receipt: "Recibo" } }, ads: { label: "Anuncio" } },
-  nl: { meta: { homeTitle: "Gratis online factuur- en contractgenerator" }, nav: { builder: "Documenten", network: "Meer DevStudioIT-apps" }, home: { titleA: "Maak zakelijke documenten.", titleB: "Gratis en online." }, builder: { types: { invoice: "Factuur", quote: "Offerte", contract: "Contract", receipt: "Bon" } }, ads: { label: "Advertentie" } },
-  tr: { meta: { homeTitle: "Ucretsiz online fatura ve sozlesme olusturucu" }, nav: { builder: "Belgeler", network: "Daha fazla DevStudioIT uygulamasi" }, home: { titleA: "Is belgelerini olusturun.", titleB: "Ucretsiz ve cevrimici." }, builder: { types: { invoice: "Fatura", quote: "Teklif", contract: "Sozlesme", receipt: "Makbuz" } }, ads: { label: "Reklam" } },
-  id: { meta: { homeTitle: "Generator invoice dan kontrak gratis online" }, nav: { builder: "Dokumen", network: "Lebih banyak aplikasi DevStudioIT" }, home: { titleA: "Buat dokumen bisnis.", titleB: "Gratis dan online." }, builder: { types: { invoice: "Invoice", quote: "Penawaran", contract: "Kontrak", receipt: "Kwitansi" } }, ads: { label: "Iklan" } },
-  vi: { meta: { homeTitle: "Tao hoa don va hop dong mien phi online" }, nav: { builder: "Tai lieu", network: "Them ung dung DevStudioIT" }, home: { titleA: "Tao tai lieu kinh doanh.", titleB: "Mien phi va truc tuyen." }, builder: { types: { invoice: "Hoa don", quote: "Bao gia", contract: "Hop dong", receipt: "Bien lai" } }, ads: { label: "Quang cao" } },
-  ru: { meta: { homeTitle: "Бесплатный генератор счетов и договоров онлайн" }, nav: { builder: "Документы", network: "Ещё приложения DevStudioIT" }, home: { titleA: "Создавайте деловые документы.", titleB: "Бесплатно и онлайн." }, builder: { types: { invoice: "Счёт", quote: "КП", contract: "Договор", receipt: "Квитанция" } }, ads: { label: "Реклама" } },
-  uk: { meta: { homeTitle: "Безкоштовний генератор рахунків і договорів онлайн" }, nav: { builder: "Документи", network: "Більше додатків DevStudioIT" }, home: { titleA: "Створюйте бізнес-документи.", titleB: "Безкоштовно та онлайн." }, builder: { types: { invoice: "Рахунок", quote: "Пропозиція", contract: "Договір", receipt: "Квитанція" } }, ads: { label: "Реклама" } },
-  ar: { meta: { homeTitle: "مولد فواتير وعقود مجاني عبر الإنترنت" }, nav: { builder: "مستندات", network: "المزيد من تطبيقات DevStudioIT" }, home: { titleA: "أنشئ مستندات الأعمال.", titleB: "مجاناً وعبر الإنترنت." }, builder: { types: { invoice: "فاتورة", quote: "عرض سعر", contract: "عقد", receipt: "إيصال" } }, ads: { label: "إعلان" } },
-  hi: { meta: { homeTitle: "मुफ्त ऑनलाइन इनवॉइस और अनुबंध जेनरेटर" }, nav: { builder: "दस्तावेज़", network: "और DevStudioIT ऐप्स" }, home: { titleA: "व्यावसायिक दस्तावेज़ बनाएं.", titleB: "मुफ्त और ऑनलाइन." }, builder: { types: { invoice: "इनवॉइस", quote: "कोट", contract: "अनुबंध", receipt: "रसीद" } }, ads: { label: "विज्ञापन" } },
-  ja: { meta: { homeTitle: "無料オンライン請求書・契約書ジェネレーター" }, nav: { builder: "書類", network: "その他のDevStudioITアプリ" }, home: { titleA: "ビジネス書類を作成。", titleB: "無料・オンライン。" }, builder: { types: { invoice: "請求書", quote: "見積書", contract: "契約書", receipt: "領収書" } }, ads: { label: "広告" } },
-  ko: { meta: { homeTitle: "무료 온라인 인보이스 및 계약서 생성기" }, nav: { builder: "문서", network: "더 많은 DevStudioIT 앱" }, home: { titleA: "비즈니스 문서를 만드세요.", titleB: "무료 온라인." }, builder: { types: { invoice: "인보이스", quote: "견적서", contract: "계약서", receipt: "영수증" } }, ads: { label: "광고" } },
-  zh: { meta: { homeTitle: "免费在线发票与合同生成器" }, nav: { builder: "文档", network: "更多 DevStudioIT 应用" }, home: { titleA: "创建商务文档。", titleB: "免费在线。" }, builder: { types: { invoice: "发票", quote: "报价单", contract: "合同", receipt: "收据" } }, ads: { label: "广告" } },
+  de: {
+    meta: { homeTitle: "Kostenloser Online-Generator fur Geschaftsdokumente" },
+    nav: { builder: "Dokumente" },
+    home: { titleA: "Erstelle Geschaftsdokumente.", titleB: "Kostenlos und online.", badge: "100% kostenlos · Privat · 9 Dokumenttypen" },
+    builder: {
+      groups: { sales: "Verkauf", ops: "Bestellung & Lager", legal: "Vertrage" },
+      types: {
+        invoice: "Rechnung",
+        proforma: "Proforma",
+        quote: "Angebot",
+        creditNote: "Gutschrift",
+        receipt: "Quittung",
+        purchaseOrder: "Bestellung",
+        deliveryNote: "Lieferschein",
+        contract: "Vertrag",
+        nda: "NDA",
+      },
+    },
+    ads: { label: "Anzeige" },
+  },
+  es: {
+    builder: {
+      groups: { sales: "Ventas", ops: "Pedidos y almacen", legal: "Acuerdos" },
+      types: {
+        invoice: "Factura",
+        proforma: "Proforma",
+        quote: "Presupuesto",
+        creditNote: "Nota de credito",
+        receipt: "Recibo",
+        purchaseOrder: "Pedido",
+        deliveryNote: "Albaran",
+        contract: "Contrato",
+        nda: "NDA",
+      },
+    },
+    ads: { label: "Anuncio" },
+  },
+  fr: {
+    builder: {
+      groups: { sales: "Ventes", ops: "Commandes & stock", legal: "Accords" },
+      types: {
+        invoice: "Facture",
+        proforma: "Proforma",
+        quote: "Devis",
+        creditNote: "Avoir",
+        receipt: "Recu",
+        purchaseOrder: "Bon de commande",
+        deliveryNote: "Bon de livraison",
+        contract: "Contrat",
+        nda: "NDA",
+      },
+    },
+    ads: { label: "Pub" },
+  },
+  it: {
+    builder: {
+      groups: { sales: "Vendite", ops: "Ordini e magazzino", legal: "Accordi" },
+      types: {
+        invoice: "Fattura",
+        proforma: "Proforma",
+        quote: "Preventivo",
+        creditNote: "Nota di credito",
+        receipt: "Ricevuta",
+        purchaseOrder: "Ordine",
+        deliveryNote: "DDT",
+        contract: "Contratto",
+        nda: "NDA",
+      },
+    },
+    ads: { label: "Annuncio" },
+  },
+  pt: {
+    builder: {
+      groups: { sales: "Vendas", ops: "Pedidos e estoque", legal: "Acordos" },
+      types: {
+        invoice: "Fatura",
+        proforma: "Proforma",
+        quote: "Orcamento",
+        creditNote: "Nota de credito",
+        receipt: "Recibo",
+        purchaseOrder: "Pedido",
+        deliveryNote: "Guia de remessa",
+        contract: "Contrato",
+        nda: "NDA",
+      },
+    },
+    ads: { label: "Anuncio" },
+  },
+  nl: {
+    builder: {
+      groups: { sales: "Verkoop", ops: "Orders & magazijn", legal: "Overeenkomsten" },
+      types: {
+        invoice: "Factuur",
+        proforma: "Proforma",
+        quote: "Offerte",
+        creditNote: "Creditnota",
+        receipt: "Bon",
+        purchaseOrder: "Inkooporder",
+        deliveryNote: "Pakbon",
+        contract: "Contract",
+        nda: "NDA",
+      },
+    },
+    ads: { label: "Advertentie" },
+  },
+  tr: {
+    builder: {
+      groups: { sales: "Satis", ops: "Siparis & depo", legal: "Sozlesmeler" },
+      types: {
+        invoice: "Fatura",
+        proforma: "Proforma",
+        quote: "Teklif",
+        creditNote: "Iade faturasi",
+        receipt: "Makbuz",
+        purchaseOrder: "Siparis",
+        deliveryNote: "Irsaliye",
+        contract: "Sozlesme",
+        nda: "NDA",
+      },
+    },
+    ads: { label: "Reklam" },
+  },
+  id: {
+    builder: {
+      groups: { sales: "Penjualan", ops: "Pesanan & gudang", legal: "Perjanjian" },
+      types: {
+        invoice: "Invoice",
+        proforma: "Proforma",
+        quote: "Penawaran",
+        creditNote: "Nota kredit",
+        receipt: "Kwitansi",
+        purchaseOrder: "Purchase order",
+        deliveryNote: "Surat jalan",
+        contract: "Kontrak",
+        nda: "NDA",
+      },
+    },
+    ads: { label: "Iklan" },
+  },
+  vi: {
+    builder: {
+      groups: { sales: "Ban hang", ops: "Don hang & kho", legal: "Thoa thuan" },
+      types: {
+        invoice: "Hoa don",
+        proforma: "Proforma",
+        quote: "Bao gia",
+        creditNote: "Hoa don dieu chinh",
+        receipt: "Bien lai",
+        purchaseOrder: "Don mua hang",
+        deliveryNote: "Phieu giao hang",
+        contract: "Hop dong",
+        nda: "NDA",
+      },
+    },
+    ads: { label: "Quang cao" },
+  },
+  ru: {
+    builder: {
+      groups: { sales: "Продажи", ops: "Заказы и склад", legal: "Договоры" },
+      types: {
+        invoice: "Счёт",
+        proforma: "Проформа",
+        quote: "КП",
+        creditNote: "Кредит-нота",
+        receipt: "Квитанция",
+        purchaseOrder: "Заказ",
+        deliveryNote: "Накладная",
+        contract: "Договор",
+        nda: "NDA",
+      },
+    },
+    ads: { label: "Реклама" },
+  },
+  uk: {
+    builder: {
+      groups: { sales: "Продажі", ops: "Замовлення і склад", legal: "Угоди" },
+      types: {
+        invoice: "Рахунок",
+        proforma: "Проформа",
+        quote: "Пропозиція",
+        creditNote: "Кредит-нота",
+        receipt: "Квитанція",
+        purchaseOrder: "Замовлення",
+        deliveryNote: "Накладна",
+        contract: "Договір",
+        nda: "NDA",
+      },
+    },
+    ads: { label: "Реклама" },
+  },
+  ar: {
+    builder: {
+      groups: { sales: "المبيعات", ops: "الطلبات والمخزن", legal: "الاتفاقيات" },
+      types: {
+        invoice: "فاتورة",
+        proforma: "بروفورما",
+        quote: "عرض سعر",
+        creditNote: "إشعار دائن",
+        receipt: "إيصال",
+        purchaseOrder: "أمر شراء",
+        deliveryNote: "إذن تسليم",
+        contract: "عقد",
+        nda: "NDA",
+      },
+    },
+    ads: { label: "إعلان" },
+  },
+  hi: {
+    builder: {
+      groups: { sales: "बिक्री", ops: "ऑर्डर और वेयरहाउस", legal: "समझौते" },
+      types: {
+        invoice: "इनवॉइस",
+        proforma: "प्रोफॉर्मा",
+        quote: "कोट",
+        creditNote: "क्रेडिट नोट",
+        receipt: "रसीद",
+        purchaseOrder: "खरीद आदेश",
+        deliveryNote: "डिलीवरी नोट",
+        contract: "अनुबंध",
+        nda: "NDA",
+      },
+    },
+    ads: { label: "विज्ञापन" },
+  },
+  ja: {
+    builder: {
+      groups: { sales: "販売", ops: "発注・倉庫", legal: "契約" },
+      types: {
+        invoice: "請求書",
+        proforma: "プロフォーマ",
+        quote: "見積書",
+        creditNote: "クレジットノート",
+        receipt: "領収書",
+        purchaseOrder: "発注書",
+        deliveryNote: "納品書",
+        contract: "契約書",
+        nda: "NDA",
+      },
+    },
+    ads: { label: "広告" },
+  },
+  ko: {
+    builder: {
+      groups: { sales: "판매", ops: "주문·창고", legal: "계약" },
+      types: {
+        invoice: "인보이스",
+        proforma: "프로포마",
+        quote: "견적서",
+        creditNote: "대변전표",
+        receipt: "영수증",
+        purchaseOrder: "발주서",
+        deliveryNote: "납품서",
+        contract: "계약서",
+        nda: "NDA",
+      },
+    },
+    ads: { label: "광고" },
+  },
+  zh: {
+    builder: {
+      groups: { sales: "销售", ops: "订单与仓储", legal: "协议" },
+      types: {
+        invoice: "发票",
+        proforma: "形式发票",
+        quote: "报价单",
+        creditNote: "贷项单",
+        receipt: "收据",
+        purchaseOrder: "采购单",
+        deliveryNote: "送货单",
+        contract: "合同",
+        nda: "NDA",
+      },
+    },
+    ads: { label: "广告" },
+  },
 };
 
 for (const [code, over] of Object.entries(light)) writeLocale(code, over);
@@ -214,4 +495,4 @@ export type { Dict };
 `,
 );
 
-console.log("docs locales ready", enMod ? "" : "");
+console.log("docs locales ready");

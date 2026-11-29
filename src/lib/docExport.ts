@@ -1,6 +1,6 @@
 import { AlignmentType, Document, HeadingLevel, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } from "docx";
 import { jsPDF } from "jspdf";
-import { docSubtotal, lineTotal, type DocData } from "@/config/docs";
+import { docTotals, isAgreement, lineNet, type DocData } from "@/config/docs";
 import type { Dict } from "@/i18n";
 
 export type ExportFormat = "pdf" | "docx" | "txt" | "html" | "json" | "print";
@@ -36,26 +36,53 @@ function partyLines(p: DocData["seller"]) {
   return [p.company || p.name, p.name && p.company ? p.name : "", p.address, p.taxId ? `NIP/VAT: ${p.taxId}` : "", p.email, p.phone].filter(Boolean);
 }
 
+function totalsBlock(data: DocData, labels: Labels) {
+  const t = docTotals(data);
+  const lines = [
+    `${labels.net}: ${money(t.net, data.currency)}`,
+    t.discount > 0 ? `${labels.discount}: -${money(t.discount, data.currency)}` : "",
+    `${labels.vat}: ${money(t.vat, data.currency)}`,
+    `${labels.gross}: ${money(t.gross, data.currency)}`,
+  ].filter(Boolean);
+  return lines;
+}
+
+function paymentBlock(data: DocData, labels: Labels) {
+  return [
+    data.paymentMethod ? `${labels.paymentMethod}: ${data.paymentMethod}` : "",
+    data.bankName ? `${labels.bankName}: ${data.bankName}` : "",
+    data.iban ? `${labels.iban}: ${data.iban}` : "",
+    data.swift ? `${labels.swift}: ${data.swift}` : "",
+  ].filter(Boolean);
+}
+
 export function docToPlainText(data: DocData, labels: Labels): string {
   const lines: string[] = [];
   lines.push(typeTitle(data, labels).toUpperCase());
   lines.push(`${labels.number}: ${data.number}`);
   lines.push(`${labels.issueDate}: ${data.issueDate}`);
-  if (data.type !== "contract") lines.push(`${labels.dueDate}: ${data.dueDate}`);
+  if (data.place) lines.push(`${labels.place}: ${data.place}`);
+  if (!isAgreement(data.type)) lines.push(`${labels.dueDate}: ${data.dueDate}`);
+  if (data.type === "quote" && data.validUntil) lines.push(`${labels.validUntil}: ${data.validUntil}`);
   lines.push("", labels.seller, ...partyLines(data.seller), "", labels.buyer, ...partyLines(data.buyer), "");
 
-  if (data.type === "contract") {
+  if (isAgreement(data.type)) {
     if (data.contractTitle) lines.push(data.contractTitle, "");
     lines.push(data.contractBody || "");
   } else {
-    lines.push(`${labels.description}\t${labels.qty}\t${labels.price}\t${labels.lineTotal}`);
+    lines.push(`${labels.description}\t${labels.qty}\t${labels.price}\t${labels.vatRate}\t${labels.lineTotal}`);
     for (const item of data.items) {
-      lines.push(`${item.description}\t${item.qty}\t${item.price}\t${lineTotal(item).toFixed(2)}`);
+      lines.push(`${item.description}\t${item.qty}\t${item.price}\t${item.vatRate}%\t${lineNet(item).toFixed(2)}`);
     }
-    lines.push("", `${labels.subtotal}: ${money(docSubtotal(data), data.currency)}`);
+    lines.push("", ...totalsBlock(data, labels));
+    const pay = paymentBlock(data, labels);
+    if (pay.length) lines.push("", labels.payment, ...pay);
   }
 
   if (data.notes) lines.push("", `${labels.notes}:`, data.notes);
+  if (data.signatureSeller || data.signatureBuyer) {
+    lines.push("", `${labels.signatureSeller}: ${data.signatureSeller || "-"}`, `${labels.signatureBuyer}: ${data.signatureBuyer || "-"}`);
+  }
   return lines.join("\n").trim() + "\n";
 }
 
@@ -68,21 +95,31 @@ export function docToHtml(data: DocData, labels: Labels): string {
       .join("")}</div>`;
 
   let body = "";
-  if (data.type === "contract") {
+  if (isAgreement(data.type)) {
     body = `<h2>${esc(data.contractTitle || title)}</h2><pre>${esc(data.contractBody)}</pre>`;
   } else {
-    body = `<table><thead><tr><th>${esc(labels.description)}</th><th>${esc(labels.qty)}</th><th>${esc(labels.price)}</th><th>${esc(labels.lineTotal)}</th></tr></thead><tbody>${data.items
-      .map((i) => `<tr><td>${esc(i.description)}</td><td>${i.qty}</td><td>${i.price.toFixed(2)}</td><td>${lineTotal(i).toFixed(2)}</td></tr>`)
-      .join("")}</tbody></table><p class="total"><strong>${esc(labels.subtotal)}: ${money(docSubtotal(data), data.currency)}</strong></p>`;
+    body = `<table><thead><tr><th>${esc(labels.description)}</th><th>${esc(labels.qty)}</th><th>${esc(labels.price)}</th><th>${esc(labels.vatRate)}</th><th>${esc(labels.lineTotal)}</th></tr></thead><tbody>${data.items
+      .map(
+        (i) =>
+          `<tr><td>${esc(i.description)}</td><td>${i.qty}</td><td>${i.price.toFixed(2)}</td><td>${i.vatRate}%</td><td>${lineNet(i).toFixed(2)}</td></tr>`,
+      )
+      .join("")}</tbody></table><div class="total">${totalsBlock(data, labels)
+      .map((l) => `<p><strong>${esc(l)}</strong></p>`)
+      .join("")}</div>`;
+    const pay = paymentBlock(data, labels);
+    if (pay.length) body += `<h3>${esc(labels.payment)}</h3>${pay.map((l) => `<p>${esc(l)}</p>`).join("")}`;
   }
 
+  const logo = data.logoDataUrl ? `<img src="${data.logoDataUrl}" alt="" style="max-height:64px;margin-bottom:12px"/>` : "";
+
   return `<!doctype html><html><head><meta charset="utf-8"/><title>${title} ${esc(data.number)}</title>
-<style>body{font-family:system-ui,sans-serif;max-width:800px;margin:40px auto;padding:0 20px;color:#111}h1{margin:0 0 8px}.meta{color:#555;margin-bottom:24px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border-bottom:1px solid #ddd;padding:8px;text-align:left}pre{white-space:pre-wrap;font-family:inherit}.total{text-align:right;margin-top:12px}</style></head><body>
-<h1>${title}</h1>
-<div class="meta">${esc(labels.number)}: ${esc(data.number)} · ${esc(labels.issueDate)}: ${esc(data.issueDate)}${data.type !== "contract" ? ` · ${esc(labels.dueDate)}: ${esc(data.dueDate)}` : ""}</div>
+<style>body{font-family:system-ui,sans-serif;max-width:800px;margin:40px auto;padding:0 20px;color:#111}h1{margin:0 0 8px}.meta{color:#555;margin-bottom:24px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border-bottom:1px solid #ddd;padding:8px;text-align:left}pre{white-space:pre-wrap;font-family:inherit}.total{text-align:right;margin-top:12px}.signs{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:48px}.signs p{border-top:1px solid #111;padding-top:8px;margin-top:40px}</style></head><body>
+${logo}<h1>${title}</h1>
+<div class="meta">${esc(labels.number)}: ${esc(data.number)} · ${esc(labels.issueDate)}: ${esc(data.issueDate)}${data.place ? ` · ${esc(labels.place)}: ${esc(data.place)}` : ""}${!isAgreement(data.type) ? ` · ${esc(labels.dueDate)}: ${esc(data.dueDate)}` : ""}</div>
 <div class="grid">${party(labels.seller, data.seller)}${party(labels.buyer, data.buyer)}</div>
 ${body}
 ${data.notes ? `<h3>${esc(labels.notes)}</h3><p>${esc(data.notes)}</p>` : ""}
+<div class="signs"><p>${esc(data.signatureSeller || labels.seller)}</p><p>${esc(data.signatureBuyer || labels.buyer)}</p></div>
 </body></html>`;
 }
 
@@ -108,37 +145,62 @@ export function exportPdf(data: DocData, labels: Labels) {
     doc.setFont("helvetica", opts.bold ? "bold" : "normal");
     doc.setFontSize(size);
     const lines = doc.splitTextToSize(text, pageW - margin * 2) as string[];
+    if (y + lines.length * (size + 3) > doc.internal.pageSize.getHeight() - margin) {
+      doc.addPage();
+      y = margin;
+    }
     doc.text(lines, margin, y);
     y += lines.length * (size + 3) + (opts.gap ?? 4);
   };
 
+  if (data.logoDataUrl) {
+    try {
+      doc.addImage(data.logoDataUrl, "PNG", margin, y, 72, 36);
+      y += 48;
+    } catch {
+      /* ignore bad logo */
+    }
+  }
+
   write(typeTitle(data, labels), { size: 18, bold: true, gap: 6 });
   write(`${labels.number}: ${data.number}`, { size: 11, gap: 2 });
   write(`${labels.issueDate}: ${data.issueDate}`, { size: 11, gap: 2 });
-  if (data.type !== "contract") write(`${labels.dueDate}: ${data.dueDate}`, { size: 11, gap: 10 });
-  else y += 8;
+  if (data.place) write(`${labels.place}: ${data.place}`, { size: 11, gap: 2 });
+  if (!isAgreement(data.type)) write(`${labels.dueDate}: ${data.dueDate}`, { size: 11, gap: 2 });
+  if (data.type === "quote" && data.validUntil) write(`${labels.validUntil}: ${data.validUntil}`, { size: 11, gap: 2 });
+  y += 8;
 
   write(labels.seller, { size: 12, bold: true, gap: 2 });
   write(partyLines(data.seller).join("\n") || "-", { size: 10, gap: 8 });
   write(labels.buyer, { size: 12, bold: true, gap: 2 });
   write(partyLines(data.buyer).join("\n") || "-", { size: 10, gap: 12 });
 
-  if (data.type === "contract") {
+  if (isAgreement(data.type)) {
     if (data.contractTitle) write(data.contractTitle, { size: 13, bold: true, gap: 8 });
     write(data.contractBody || "", { size: 11, gap: 8 });
   } else {
-    write(`${labels.description} | ${labels.qty} | ${labels.price} | ${labels.lineTotal}`, { size: 10, bold: true, gap: 4 });
+    write(`${labels.description} | ${labels.qty} | ${labels.price} | VAT | ${labels.lineTotal}`, { size: 10, bold: true, gap: 4 });
     for (const item of data.items) {
-      write(`${item.description} | ${item.qty} | ${item.price.toFixed(2)} | ${lineTotal(item).toFixed(2)}`, { size: 10, gap: 2 });
+      write(`${item.description} | ${item.qty} | ${item.price.toFixed(2)} | ${item.vatRate}% | ${lineNet(item).toFixed(2)}`, { size: 10, gap: 2 });
     }
     y += 8;
-    write(`${labels.subtotal}: ${money(docSubtotal(data), data.currency)}`, { size: 12, bold: true, gap: 8 });
+    for (const line of totalsBlock(data, labels)) write(line, { size: 11, bold: true, gap: 2 });
+    const pay = paymentBlock(data, labels);
+    if (pay.length) {
+      y += 6;
+      write(labels.payment, { size: 11, bold: true, gap: 2 });
+      for (const line of pay) write(line, { size: 10, gap: 2 });
+    }
   }
 
   if (data.notes) {
+    y += 6;
     write(labels.notes, { size: 11, bold: true, gap: 2 });
     write(data.notes, { size: 10 });
   }
+
+  y += 28;
+  write(`${data.signatureSeller || labels.seller}          ${data.signatureBuyer || labels.buyer}`, { size: 10, gap: 2 });
 
   doc.save(`${fileBase(data)}.pdf`);
 }
@@ -156,10 +218,12 @@ export async function exportDocx(data: DocData, labels: Labels) {
     new Paragraph(`${labels.number}: ${data.number}`),
     new Paragraph(`${labels.issueDate}: ${data.issueDate}`),
   ];
-  if (data.type !== "contract") children.push(new Paragraph(`${labels.dueDate}: ${data.dueDate}`));
+  if (data.place) children.push(new Paragraph(`${labels.place}: ${data.place}`));
+  if (!isAgreement(data.type)) children.push(new Paragraph(`${labels.dueDate}: ${data.dueDate}`));
+  if (data.type === "quote" && data.validUntil) children.push(new Paragraph(`${labels.validUntil}: ${data.validUntil}`));
   children.push(...partyParas(labels.seller, data.seller), ...partyParas(labels.buyer, data.buyer));
 
-  if (data.type === "contract") {
+  if (isAgreement(data.type)) {
     if (data.contractTitle) children.push(new Paragraph({ text: data.contractTitle, heading: HeadingLevel.HEADING_2 }));
     for (const line of (data.contractBody || "").split("\n")) children.push(new Paragraph(line || " "));
   } else {
@@ -169,22 +233,22 @@ export async function exportDocx(data: DocData, labels: Labels) {
         width: { size: 100, type: WidthType.PERCENTAGE },
         rows: [
           new TableRow({
-            children: [labels.description, labels.qty, labels.price, labels.lineTotal].map(
+            children: [labels.description, labels.qty, labels.price, labels.vatRate, labels.lineTotal].map(
               (t) =>
                 new TableCell({
                   children: [new Paragraph({ children: [new TextRun({ text: t, bold: true })] })],
-                  width: { size: 25, type: WidthType.PERCENTAGE },
+                  width: { size: 20, type: WidthType.PERCENTAGE },
                 }),
             ),
           }),
           ...data.items.map(
             (item) =>
               new TableRow({
-                children: [item.description, String(item.qty), item.price.toFixed(2), lineTotal(item).toFixed(2)].map(
+                children: [item.description, String(item.qty), item.price.toFixed(2), `${item.vatRate}%`, lineNet(item).toFixed(2)].map(
                   (t) =>
                     new TableCell({
                       children: [new Paragraph(t)],
-                      width: { size: 25, type: WidthType.PERCENTAGE },
+                      width: { size: 20, type: WidthType.PERCENTAGE },
                     }),
                 ),
               }),
@@ -192,19 +256,31 @@ export async function exportDocx(data: DocData, labels: Labels) {
         ],
       }),
     );
-    children.push(
-      new Paragraph({
-        alignment: AlignmentType.RIGHT,
-        spacing: { before: 200 },
-        children: [new TextRun({ text: `${labels.subtotal}: ${money(docSubtotal(data), data.currency)}`, bold: true })],
-      }),
-    );
+    for (const line of totalsBlock(data, labels)) {
+      children.push(
+        new Paragraph({
+          alignment: AlignmentType.RIGHT,
+          spacing: { before: 80 },
+          children: [new TextRun({ text: line, bold: true })],
+        }),
+      );
+    }
+    const pay = paymentBlock(data, labels);
+    if (pay.length) {
+      children.push(new Paragraph({ text: labels.payment, heading: HeadingLevel.HEADING_2, spacing: { before: 200 } }));
+      for (const line of pay) children.push(new Paragraph(line));
+    }
   }
 
   if (data.notes) {
     children.push(new Paragraph({ text: labels.notes, heading: HeadingLevel.HEADING_2, spacing: { before: 240 } }));
     children.push(new Paragraph(data.notes));
   }
+
+  children.push(
+    new Paragraph({ text: labels.signatures, heading: HeadingLevel.HEADING_2, spacing: { before: 320 } }),
+    new Paragraph(`${data.signatureSeller || labels.seller} / ${data.signatureBuyer || labels.buyer}`),
+  );
 
   const out = new Document({ sections: [{ children }] });
   downloadBlob(await Packer.toBlob(out), `${fileBase(data)}.docx`);
