@@ -9,7 +9,7 @@ const ogImage = {
   url: abs("/opengraph-image"),
   width: 1200,
   height: 630,
-  alt: "DevStudioIT: free invoice and contract generator",
+  alt: "DevStudioIT: free online invoice, quote, contract and NDA generator with PDF export",
 };
 
 export function pageMetadata({
@@ -39,7 +39,12 @@ export function pageMetadata({
   return {
     title: absoluteTitle ? { absolute: title } : title,
     description,
-    keywords: keywords || undefined,
+    keywords: keywords
+      ? keywords
+          .split(",")
+          .map((k) => k.trim())
+          .filter(Boolean)
+      : undefined,
     alternates: { canonical: abs(path), languages },
     robots: { index: true, follow: true },
     openGraph: {
@@ -99,7 +104,19 @@ export function organizationLd() {
       width: 64,
       height: 64,
     },
-    sameAs: [site.companyUrl, "https://tools.devstudioit.app", "https://test.devstudioit.app", site.url],
+    sameAs: [
+      site.companyUrl,
+      "https://tools.devstudioit.app",
+      "https://test.devstudioit.app",
+      "https://cv.devstudioit.app",
+      site.url,
+    ],
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "customer support",
+      url: site.companyUrl,
+      availableLanguage: locales.map((l) => localeMeta[l].tag),
+    },
     brand: { "@type": "Brand", name: site.name },
   };
 }
@@ -134,26 +151,85 @@ export function webApplicationLd({
 }) {
   return {
     "@context": "https://schema.org",
-    "@type": "WebApplication",
+    "@type": ["WebApplication", "SoftwareApplication"],
     "@id": `${abs(path)}#app`,
     name,
+    alternateName: ["Free invoice generator", "Online contract generator", "NDA generator", "Quote PDF maker"],
     description,
     url: abs(path),
-    applicationCategory: "UtilitiesApplication",
-    operatingSystem: "Any",
+    applicationCategory: "BusinessApplication",
+    applicationSubCategory: "DocumentGenerator",
+    operatingSystem: "Web browser",
     browserRequirements: "Requires JavaScript and a modern web browser",
     inLanguage: localeMeta[locale].tag,
     isAccessibleForFree: true,
     isPartOf: { "@id": `${site.url}/#website` },
-    featureList: featureList || ["Free", "No registration", "Runs in browser", "Private"],
+    featureList:
+      featureList ||
+      [
+        "Free invoice generator",
+        "Quote and proforma PDF",
+        "Contract and NDA templates",
+        "VAT and company logo",
+        "No registration",
+        "Private browser storage",
+      ],
     offers: {
       "@type": "Offer",
       price: "0",
       priceCurrency: "USD",
       availability: "https://schema.org/InStock",
+      category: "Free",
     },
     publisher: { "@id": `${site.companyUrl}/#organization` },
     provider: { "@id": `${site.companyUrl}/#organization` },
+    potentialAction: {
+      "@type": "CreateAction",
+      target: abs(`${path}#builder`),
+      name: name,
+    },
+  };
+}
+
+export function speakableLd({ path, cssSelectors }: { path: string; cssSelectors: string[] }) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": `${abs(path)}#webpage`,
+    url: abs(path),
+    isPartOf: { "@id": `${site.url}/#website` },
+    speakable: {
+      "@type": "SpeakableSpecification",
+      cssSelector: cssSelectors,
+    },
+  };
+}
+
+export function documentTypesItemListLd({
+  path,
+  name,
+  description,
+  items,
+}: {
+  path: string;
+  name: string;
+  description: string;
+  items: { name: string; description: string }[];
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name,
+    description,
+    url: abs(`${path}#document-types`),
+    numberOfItems: items.length,
+    itemListElement: items.map((it, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: it.name,
+      description: it.description,
+      url: abs(`${path}#builder`),
+    })),
   };
 }
 
@@ -183,7 +259,7 @@ export function howToLd({
       position: i + 1,
       name: s.t,
       text: s.d,
-      url: `${abs(path)}#how-to`,
+      url: `${abs(path)}#how`,
     })),
   };
 }

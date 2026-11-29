@@ -56,7 +56,9 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
     },
     twitter: { card: "summary_large_image" },
     other: {
-      "ai-content": "This site provides a free online document generator for invoices, quotes, contracts and receipts with PDF export. Data stays in the browser.",
+      "ai-content":
+        "DevStudioIT Docs is a free online invoice generator and business document maker for invoices, proformas, quotes, credit notes, purchase orders, delivery notes, contracts and NDAs. Export PDF/DOCX with VAT and logo. No signup. Data stays in the browser.",
+      "ai-purpose": "Generate free business documents and download PDF or DOCX without registration.",
       google: "notranslate",
     },
   };

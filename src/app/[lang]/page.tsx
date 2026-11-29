@@ -8,7 +8,15 @@ import { Faq } from "@/components/site/Faq";
 import { JsonLd } from "@/components/site/JsonLd";
 import { getUi } from "@/i18n";
 import { isLocale, locales } from "@/i18n/locales";
-import { breadcrumbLd, faqLd, howToLd, pageMetadata, webApplicationLd } from "@/lib/seo";
+import {
+  breadcrumbLd,
+  documentTypesItemListLd,
+  faqLd,
+  howToLd,
+  pageMetadata,
+  speakableLd,
+  webApplicationLd,
+} from "@/lib/seo";
 
 export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));
@@ -40,7 +48,17 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
       name: t.meta.homeTitle,
       description: t.meta.homeDescription,
       path,
-      featureList: t.home.why.map((w) => w.t),
+      featureList: [...t.home.why.map((w) => w.t), ...t.home.typeCards.map((c) => c.t)],
+    }),
+    speakableLd({
+      path,
+      cssSelectors: [".seo-answer", ".seo-types", "#faq"],
+    }),
+    documentTypesItemListLd({
+      path,
+      name: t.home.typesTitle,
+      description: t.home.typesIntro,
+      items: t.home.typeCards.map((c) => ({ name: c.t, description: c.d })),
     }),
     howToLd({
       locale: lang,
@@ -50,7 +68,10 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
       steps: t.home.steps,
     }),
     faqLd(t.home.faq),
-    breadcrumbLd([{ name: t.meta.siteName, path }]),
+    breadcrumbLd([
+      { name: t.meta.siteName, path },
+      { name: t.nav.builder, path: `${path}#builder` },
+    ]),
   ];
 
   return (
@@ -66,7 +87,17 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
           <h1 className="mt-6 max-w-4xl text-4xl leading-[1.05] font-black tracking-tight text-balance sm:text-6xl">
             {t.home.titleA} <span className="text-gradient">{t.home.titleB}</span>
           </h1>
-          <p className="mt-6 max-w-2xl text-base leading-relaxed muted sm:text-lg">{t.home.subtitle}</p>
+          <p className="seo-answer mt-6 max-w-3xl text-base leading-relaxed muted sm:text-lg">{t.home.subtitle}</p>
+          <p className="seo-answer sr-only">{t.home.answer}</p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <a href={`/${lang}/#builder`} className="btn-primary px-5 py-3">
+              {t.nav.builder}
+              <ArrowRight className="size-4" />
+            </a>
+            <a href={`/${lang}/#document-types`} className="btn-secondary px-5 py-3">
+              {t.home.typesTitle}
+            </a>
+          </div>
         </div>
       </section>
 
@@ -78,6 +109,35 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
         </section>
 
         <AdSlot placement="midContent" label={t.ads.label} className="mb-16 print:hidden" />
+
+        <section id="document-types" className="seo-types mb-16 scroll-mt-24 print:hidden">
+          <h2 className="mb-3 text-2xl font-black tracking-tight sm:text-3xl">{t.home.typesTitle}</h2>
+          <p className="mb-6 max-w-3xl text-sm leading-relaxed muted sm:text-base">{t.home.typesIntro}</p>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {t.home.typeCards.map((card) => (
+              <article key={card.id} className="card rounded-2xl p-5">
+                <h3 className="text-base font-bold">
+                  <a href={`/${lang}/#builder`} className="hover:text-brand-600 dark:hover:text-brand-300">
+                    {card.t}
+                  </a>
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed muted">{card.d}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section id="use-cases" className="mb-16 scroll-mt-24 print:hidden">
+          <h2 className="mb-6 text-2xl font-black tracking-tight sm:text-3xl">{t.home.useCasesTitle}</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {t.home.useCases.map((item) => (
+              <article key={item.t} className="card rounded-2xl p-5">
+                <h3 className="text-base font-bold">{item.t}</h3>
+                <p className="mt-2 text-sm leading-relaxed muted">{item.d}</p>
+              </article>
+            ))}
+          </div>
+        </section>
 
         <section id="how" className="mb-16 scroll-mt-24 print:hidden">
           <h2 className="mb-6 text-2xl font-black tracking-tight sm:text-3xl">{t.home.stepsTitle}</h2>

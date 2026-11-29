@@ -28,14 +28,29 @@ export function Footer({ locale }: { locale: Locale }) {
               </Link>
             </li>
             <li>
-              <Link href={`/${locale}/#faq`} className="hover:text-brand-600 dark:hover:text-brand-300">
-                {t.home.faqTitle}
+              <Link href={`/${locale}/#document-types`} className="hover:text-brand-600 dark:hover:text-brand-300">
+                {t.home.typesTitle}
+              </Link>
+            </li>
+            <li>
+              <Link href={`/${locale}/#use-cases`} className="hover:text-brand-600 dark:hover:text-brand-300">
+                {t.home.useCasesTitle}
               </Link>
             </li>
             <li>
               <Link href={`/${locale}/#how`} className="hover:text-brand-600 dark:hover:text-brand-300">
                 {t.home.stepsTitle}
               </Link>
+            </li>
+            <li>
+              <Link href={`/${locale}/#faq`} className="hover:text-brand-600 dark:hover:text-brand-300">
+                {t.home.faqTitle}
+              </Link>
+            </li>
+            <li>
+              <a href="/llms.txt" className="hover:text-brand-600 dark:hover:text-brand-300">
+                llms.txt
+              </a>
             </li>
           </ul>
         </div>
